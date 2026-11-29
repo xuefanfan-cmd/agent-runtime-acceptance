@@ -114,7 +114,7 @@ depends_on: [FEAT-054, FEAT-109, FEAT-110, FEAT-111, FEAT-001, FEAT-008, FEAT-06
 
 | ID | 前置与操作 | 证据 → 判据 | 层级 / 拟落点 / 限制 |
 |---|---|---|---|
-| A1 | DA 宿主不读随包配置（`--spring.config.location` 只给部署必需项），`enabled` 键缺席、环境未继承覆盖变量；`min-sample-size: 1`，模型地址不可达，连发两个任务 | Q/H → 诊断 `enabled=false`、CLOSED、零计数；两个任务都以系统失败结束，第二个不被 503 `ENGINE_DEGRADED` 拒收 | SIT / `Feat112ProcessConfigurationTest`；按当前实现预计 FAIL：装配层在键缺席时强制开启（`DaCompatAutoConfiguration`，DA L2 §1.4 已列为差距），已提 openJiuwen/agent-solution#1011 请求裁决 |
+| A1 | DA 宿主不读随包配置（`--spring.config.location` 只给部署必需项），`enabled` 键缺席、环境未继承覆盖变量；`min-sample-size: 1`，模型地址不可达，连发两个任务 | Q/H → 诊断 `enabled=false`、CLOSED、零计数；两个任务都以系统失败结束，第二个不被 503 `ENGINE_DEGRADED` 拒收 | SIT / `Feat112ProcessConfigurationTest`；键缺席时按 ext 缺省关闭并输出启动 WARN 点名完整键名（openJiuwen/agent-solution#1011 裁决方案 A，!1456 落地，2026-11-27 本机 PASS，已关单） |
 | A2 | DA 读随包交付配置（engine `application.yml` 显式 `enabled: true`），部署只叠加模型连接、服务间密钥与 in_memory checkpointer，不设 `enabled` | P/Q → enabled=true、CLOSED、零计数 | SIT / `Feat112ProcessConfigurationTest`（`--spring.config.additional-location` 叠加，不替换随包配置） |
 | A3 | `window: 0s`，启动独立 DA 进程 | P → 非零退出，输出指出 `openjiuwen.service.degradation-gate.window` | 启动集成 / `Feat112ProcessConfigurationTest`；不静默替换默认值 |
 | A4 | `min-sample-size: 0`，启动 | P → 非零退出并指出完整键名 | 同 A3 |
@@ -182,7 +182,7 @@ depends_on: [FEAT-054, FEAT-109, FEAT-110, FEAT-111, FEAT-001, FEAT-008, FEAT-06
 | E1.1 | HALF_OPEN 无占用，5个合法请求同时发出，获准任务保持在途 | H/T/M/Q → 恰1条受理并有真实执行，probeInFlight=true | SIT / Probe；不依赖 claimId；先完成后受理第二任务不属于并发违规 |
 | E1.2 | 同一并发批次 | H/T → 其余4条503 HALF_OPEN，无新增任务 | SIT / Probe；与 E1.1 逐条结果 |
 | E2 | HALF_OPEN 正常探针完成 | T/Q → CLOSED、计数清零、名额释放 | SIT / Probe |
-| E3 | stub 返回实际注册的 business_failure 工具，arguments 为含 output 字符串的 JSON；真实 rail 生效 | M/T/Q → 专用业务终态、健康关门、清窗 | SIT / `Feat112ProbeTest`；出厂配置下该工具落入默认 ask，探针先停在待确认（部分承接，待开发答复）；空查询结果不等于 business_failure |
+| E3 | stub 返回实际注册的 business_failure 工具，arguments 为含 output 字符串的 JSON；真实 rail 生效 | M/T/Q → 专用业务终态、健康关门、清窗 | SIT / `Feat112ProbeTest`；出厂配置下该工具落入默认 ask，探针先停在待确认（部分承接；差距已在 DA L2 §1.4 登记，修复 openJiuwen/agent-solution!1131 未合入）；空查询结果不等于 business_failure |
 | E4 | HALF_OPEN，触发真实结构化上下文超限181012 | T/结构化错误/Q → INPUT_REJECTED 对应健康关门清窗 | SIT / Probe；上游 JSON 写错误名不足以证明映射，须核实 provider/core 路径；激活未证则不报 PASS |
 | E4-formats | CLOSED 空窗口；两种提供方格式各一次：`context_length_exceeded` 码配无长度字样的文案、`invalid_parameter_error` 码配输入长度范围文案 | T/Q → 每次样本+1、异常不变，与提供方格式和文案无关 | SIT / `Feat112WindowAccountingTest`；core 按提供方错误码与文案关键字归 181012，DA 按 core 模板识别 |
 | E13 | CLOSED 空窗口；模型调用 `write_file` 写工作区外路径被 DA 预检拒绝，随后给出最终回答 | M/T/Q → 任务 completed，样本+1、异常不变；拒绝确已发生（工具结果含 denied、目标文件未写） | SIT / `Feat112WindowAccountingTest` |
@@ -350,6 +350,19 @@ M2=<同上> SOURCE_REVISION=<载体构建来源> feat112/tools/run-feat112.sh ru
 PPT本轮不直接重写；将代码/报告证据链接回此表后，再更新D1/D2对应结论。旧长期记忆中的严格7字段白名单、所有依赖缺失、普通工具错误即业务失败等说法不能沿用。
 
 ## 8. 实现与运行登记
+
+### 8.000 2026-11-27～28 本机复测（修复合入后，Windows，不需要 Docker 的类）
+
+载体两次重建，均为 core `origin/develop@3b36b3bd2`（0.1.18，含 !548）：11-27 配 solution `origin/common@46742b535`（sha256 `d6e295ed…`，含 !1456）；11-28 配 `origin/common@29eb31d96`（sha256 `32a48861…`，含 !1495）。testplan 取 docs main 最新，A1/A2/E4/E4-formats 期望未改。
+
+| 场景 | 结果 | 说明 |
+|---|---|---|
+| A1 | PASS（11-27） | 替换语义、键缺席：诊断 `enabled=false`、CLOSED；两个系统失败任务均以 500 failed 结束，未被 503 拒收。按同一构造手动起载体，启动日志 WARN 点名 `openjiuwen.service.degradation-gate.enabled`、INFO `delivery default applied=false`（WARN 不在 testplan 判据内，系补充核对）。openJiuwen/agent-solution#1011 已关单 |
+| A2 | PASS（11-27） | 读随包配置、部署不设开关键：`enabled=true`、CLOSED |
+| E4 | PASS（11-28） | 标准 `context_length_exceeded`：公开错误码 `ENGINE_CONTEXT_TOO_LONG`，`sampleCount=1`、`systemFailureCount=0` |
+| E4-formats | PASS（11-28） | 两种提供方格式各一次后 `sampleCount=2`、`systemFailureCount=0`，门保持 CLOSED。11-27 只含 core !548 与 solution !1448 时仍 FAIL（DA 在首个 error chunk 只取文本）；solution !1495 改为解析结构化 failure 后通过。openJiuwen/agent-core-java#322 已关单 |
+
+同类 E13、E14、K18、K19、B8 复跑仍 PASS（`Feat112WindowAccountingTest` 7/7）。E3 状态不变：差距已在 DA L2 §1.4 登记，修复 openJiuwen/agent-solution!1131 未合入。上述转绿待下次服务器全量确认其余场景无退化。
 
 ### 8.00 截至 2026-11-26（Linux 服务器全量实跑，载体按 engine 交付配置运行，testplan !654）
 

@@ -46,6 +46,9 @@ public final class TimeoutDemoLauncher implements AutoCloseable {
 
     public static final String PROBE_JAR_PROP = "feat058.probe-jar";
     public static final String STUB_JAR_PROP = "feat058.stub-jar";
+    /** Optional port overrides for hosts where the default ports are taken by another service. */
+    public static final String PROBE_PORT_PROP = "feat058.probe-port";
+    public static final String STUB_PORT_PROP = "feat058.stub-port";
 
     public static final Path DEFAULT_PROBE_JAR = Path.of(
             System.getProperty("user.home").replace('\\', '/'),
@@ -88,7 +91,7 @@ public final class TimeoutDemoLauncher implements AutoCloseable {
         return new Builder()
                 .name("timeout-probe-agent")
                 .jar(jar)
-                .port(18092)
+                .port(Integer.getInteger(PROBE_PORT_PROP, 18092))
                 .readinessPath("/.well-known/agent.json")
                 .startupTimeout(Duration.ofSeconds(120));
     }
@@ -98,7 +101,7 @@ public final class TimeoutDemoLauncher implements AutoCloseable {
         return new Builder()
                 .name("llm-stub-server")
                 .jar(jar)
-                .port(18094)
+                .port(Integer.getInteger(STUB_PORT_PROP, 18094))
                 // stub exposes POST /v1/chat/completions; no .well-known. TCP probe only.
                 .readinessPath(null)
                 .startupTimeout(Duration.ofSeconds(60));
@@ -129,8 +132,7 @@ public final class TimeoutDemoLauncher implements AutoCloseable {
         ProcessBuilder pb = new ProcessBuilder(cmd)
                 .redirectErrorStream(true)
                 .redirectOutput(ProcessBuilder.Redirect.appendTo(logFile.toFile()));
-        pb.environment().clear();
-        pb.environment().putAll(env);
+        isolateEnvironment(pb.environment());
 
         this.startedAt = Instant.now();
         this.process = pb.start();
@@ -178,8 +180,7 @@ public final class TimeoutDemoLauncher implements AutoCloseable {
         ProcessBuilder pb = new ProcessBuilder(cmd)
                 .redirectErrorStream(true)
                 .redirectOutput(ProcessBuilder.Redirect.appendTo(logFile.toFile()));
-        pb.environment().clear();
-        pb.environment().putAll(env);
+        isolateEnvironment(pb.environment());
 
         this.startedAt = Instant.now();
         this.process = pb.start();
@@ -223,6 +224,26 @@ public final class TimeoutDemoLauncher implements AutoCloseable {
             process.destroyForcibly();
         }
     }
+
+    /**
+     * Replaces the inherited environment with the TC-declared env, keeping only the Windows OS basics a JVM
+     * needs to run there (without TEMP/TMP, {@code java.io.tmpdir} falls back to {@code C:\Windows\} and the
+     * embedded Tomcat cannot create its work directory). None of these keys is set on the Linux SIT hosts,
+     * and no proxy, Spring or JVM override is carried over; TC-declared values still win.
+     */
+    private void isolateEnvironment(Map<String, String> target) {
+        Map<String, String> basics = new LinkedHashMap<>();
+        target.forEach((key, value) -> {
+            if (OS_BASICS.contains(key.toLowerCase(java.util.Locale.ROOT))) {
+                basics.put(key, value);
+            }
+        });
+        target.clear();
+        target.putAll(basics);
+        target.putAll(env);
+    }
+
+    private static final java.util.Set<String> OS_BASICS = java.util.Set.of("systemroot", "windir", "temp", "tmp");
 
     private Path allocateLogFile() throws IOException {
         String basedir = System.getProperty("basedir", System.getProperty("user.dir"));

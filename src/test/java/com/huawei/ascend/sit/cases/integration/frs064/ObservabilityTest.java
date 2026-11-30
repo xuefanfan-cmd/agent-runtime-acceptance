@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
  *
  * <p>覆盖 SC-OBS-01~07 共 7 条验收用例。
  *
- * @since 0.1.3
+ * @since 0.2.0
  */
 @Tag("integration")
 @Tag("frs-064")

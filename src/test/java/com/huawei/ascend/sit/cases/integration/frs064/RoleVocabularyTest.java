@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  * <p>覆盖 FEAT-120 全部 8 条验收用例（testplan 定义）。
  * 运行需完整环境（GW/RDC/Runtime/Keycloak/PG），部分用例需特定配置。
  *
- * @since 0.1.3
+ * @since 0.2.0
  */
 @Tag("integration")
 @Tag("frs-064")

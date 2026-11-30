@@ -1,0 +1,118 @@
+{
+  "input": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "enum": [
+          "shared_quota"
+        ]
+      },
+      "recommendation_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "package_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      }
+    },
+    "required": [
+      "action",
+      "recommendation_id",
+      "package_id"
+    ],
+    "additionalProperties": false
+  },
+  "result": {
+    "type": "object",
+    "properties": {
+      "success": {
+        "type": "boolean"
+      },
+      "simulated": {
+        "type": "boolean"
+      },
+      "context_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "recommendation_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "action": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "enum": [
+          "quota"
+        ]
+      },
+      "package_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "scope": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "enum": [
+          "shared"
+        ]
+      },
+      "available": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "selection_version": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      }
+    },
+    "required": [
+      "success",
+      "simulated",
+      "context_id",
+      "recommendation_id",
+      "action",
+      "package_id",
+      "scope",
+      "available",
+      "selection_version"
+    ],
+    "additionalProperties": false
+  },
+  "summary": {
+    "type": "object",
+    "properties": {
+      "scope": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "enum": [
+          "shared"
+        ]
+      },
+      "available": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      }
+    },
+    "required": [
+      "scope",
+      "available"
+    ],
+    "additionalProperties": false
+  }
+}

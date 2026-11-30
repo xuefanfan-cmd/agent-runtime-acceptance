@@ -1,0 +1,32 @@
+moa:
+  orchestration:
+    candidate-pack: file:${MOA_ACCEPTANCE_ASSET_ROOT}/config/candidates-l1.yaml
+  acceptance:
+    tools:
+      enabled: true
+  skill-agent:
+    script-timeout-seconds: 2
+    definitions:
+      acceptance-tools-skill:
+        root: ${MOA_ACCEPTANCE_ASSET_ROOT:${user.dir}/assets/acceptance}/skills
+        entry: tool-entry
+        workspace: ./target/workspaces/acceptance/tools
+      acceptance-scripts-skill:
+        root: ${MOA_ACCEPTANCE_ASSET_ROOT:${user.dir}/assets/acceptance}/skills
+        entry: script-entry
+        workspace: ./target/workspaces/acceptance/scripts
+        operations:
+          a2a_no_script:
+            type: A2A
+            title: No-script resource directory
+            adapter: mock-resource
+            intent: resource.catalog.open
+            query-template: action=open
+            contract-file: contracts/no-script.json
+            max-calls: 1
+            terminal: false
+openjiuwen:
+  service:
+    external:
+      sandbox:
+        enabled: false

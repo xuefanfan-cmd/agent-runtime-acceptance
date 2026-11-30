@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "id": "basic",
+      "kind": "compute",
+      "name": "基础计算资源"
+    },
+    {
+      "id": "plus",
+      "kind": "compute",
+      "name": "增强计算资源"
+    },
+    {
+      "id": "store",
+      "kind": "storage",
+      "name": "存储资源"
+    }
+  ]
+}

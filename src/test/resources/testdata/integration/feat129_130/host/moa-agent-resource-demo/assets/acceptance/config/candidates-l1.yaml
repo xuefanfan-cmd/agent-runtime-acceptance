@@ -1,0 +1,157 @@
+{
+  "candidates": [
+    {
+      "id": "cap.resource.capacity.query",
+      "name": "默认资源空间容量查询",
+      "description": "默认资源空间容量查询；仅使用合成数据，忠实执行用户请求。",
+      "kind": "AGENT",
+      "risk": "LOW",
+      "keywords": [
+        "容量查询",
+        "查询容量",
+        "可用容量",
+        "空间容量"
+      ],
+      "utterances": [
+        "默认资源空间容量查询"
+      ],
+      "versatile": {
+        "adapter": "mock-resource",
+        "intent": "resource.capacity.query"
+      }
+    },
+    {
+      "id": "cap.resource.reservation",
+      "name": "容量预留",
+      "description": "容量预留；仅使用合成数据，忠实执行用户请求。",
+      "kind": "AGENT",
+      "risk": "HIGH",
+      "keywords": [
+        "预留",
+        "预留容量"
+      ],
+      "utterances": [
+        "容量预留"
+      ],
+      "versatile": {
+        "adapter": "moa-resource-l2",
+        "intent": "resource.reservation"
+      }
+    },
+    {
+      "id": "cap.resource.points.domain",
+      "name": "平台积分查询",
+      "description": "平台积分查询；仅使用合成数据，忠实执行用户请求。",
+      "kind": "AGENT",
+      "risk": "LOW",
+      "keywords": [
+        "积分查询",
+        "查询积分",
+        "平台服务积分",
+        "可用积分"
+      ],
+      "utterances": [
+        "平台积分查询"
+      ],
+      "versatile": {
+        "adapter": "moa-resource-l2",
+        "intent": "resource.points.domain"
+      },
+      "handoff": {
+        "mode": "COMPOSE",
+        "candidateCapabilityIds": [
+          "cap.resource.points.query"
+        ]
+      }
+    },
+    {
+      "id": "cap.resource.points.details",
+      "name": "积分明细",
+      "description": "积分明细；仅使用合成数据，忠实执行用户请求。",
+      "kind": "AGENT",
+      "risk": "LOW",
+      "keywords": [
+        "积分明细"
+      ],
+      "utterances": [
+        "积分明细"
+      ],
+      "versatile": {
+        "adapter": "moa-resource-l2",
+        "intent": "resource.points.details"
+      }
+    },
+    {
+      "id": "cap.resource.catalog",
+      "name": "资源目录筛选",
+      "description": "资源目录筛选；仅使用合成数据，忠实执行用户请求。",
+      "kind": "SKILL",
+      "risk": "LOW",
+      "keywords": [
+        "资源目录",
+        "目录筛选",
+        "compute",
+        "storage"
+      ],
+      "utterances": [
+        "资源目录筛选"
+      ],
+      "versatile": {
+        "adapter": "resource-query-skill",
+        "intent": "resource.catalog"
+      }
+    },
+    {
+      "id": "cap.resource.package",
+      "name": "资源套餐推荐与开通",
+      "description": "推荐合成资源套餐，支持一次换批、选择、额度查询、经独立确认调拨及开通。",
+      "kind": "SKILL",
+      "risk": "LOW",
+      "keywords": [
+        "套餐",
+        "套餐开通"
+      ],
+      "utterances": [
+        "帮我推荐计算资源套餐，选好后再办理开通。"
+      ],
+      "versatile": {
+        "adapter": "resource-package-skill",
+        "intent": "resource.package"
+      }
+    },
+    {
+      "id": "cap.acceptance.tools",
+      "name": "FEAT129工具扩展",
+      "description": "合成资源业务的工具扩展测试入口。",
+      "kind": "SKILL",
+      "risk": "LOW",
+      "keywords": [
+        "FEAT129"
+      ],
+      "utterances": [
+        "FEAT129测试"
+      ],
+      "versatile": {
+        "adapter": "acceptance-tools-skill",
+        "intent": "acceptance.tools"
+      }
+    },
+    {
+      "id": "cap.acceptance.scripts",
+      "name": "FEAT130脚本执行",
+      "description": "合成资源业务的脚本执行测试入口。",
+      "kind": "SKILL",
+      "risk": "LOW",
+      "keywords": [
+        "FEAT130"
+      ],
+      "utterances": [
+        "FEAT130测试"
+      ],
+      "versatile": {
+        "adapter": "acceptance-scripts-skill",
+        "intent": "acceptance.scripts"
+      }
+    }
+  ]
+}

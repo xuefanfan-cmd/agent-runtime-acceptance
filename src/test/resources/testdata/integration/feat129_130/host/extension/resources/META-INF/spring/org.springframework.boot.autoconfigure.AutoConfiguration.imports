@@ -1,0 +1,10 @@
+com.moaagent.acceptance.AcceptanceToolConfiguration
+com.moaagent.acceptance.AcceptanceNameFixtureConfiguration
+com.moaagent.acceptance.AcceptanceSandboxConfiguration
+com.moaagent.acceptance.AcceptanceRunnerConfiguration
+com.moaagent.acceptance.AcceptanceLifecycleConfiguration
+com.moaagent.acceptance.AcceptanceEnvironmentConfiguration
+com.moaagent.acceptance.AcceptanceGlobalMcpConfiguration
+com.moaagent.acceptance.AcceptanceCustomDelegateConfiguration
+com.moaagent.acceptance.AcceptanceCompletionConfiguration
+com.moaagent.acceptance.AcceptanceHostConfiguration

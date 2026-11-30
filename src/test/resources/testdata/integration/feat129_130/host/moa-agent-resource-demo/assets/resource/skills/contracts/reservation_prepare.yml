@@ -1,0 +1,122 @@
+{
+  "input": {
+    "type": "object",
+    "properties": {
+      "quantity": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 999999
+      }
+    },
+    "required": [
+      "quantity"
+    ],
+    "additionalProperties": false
+  },
+  "result": {
+    "type": "object",
+    "properties": {
+      "success": {
+        "type": "boolean"
+      },
+      "simulated": {
+        "type": "boolean"
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "prepared"
+        ]
+      },
+      "prepare_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "space_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "quantity": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999999
+      },
+      "available_units": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999999
+      },
+      "confirmation_text": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      }
+    },
+    "required": [
+      "success",
+      "simulated",
+      "action",
+      "prepare_id",
+      "space_id",
+      "quantity",
+      "available_units",
+      "confirmation_text"
+    ],
+    "additionalProperties": false
+  },
+  "summary": {
+    "type": "object",
+    "properties": {
+      "success": {
+        "type": "boolean"
+      },
+      "simulated": {
+        "type": "boolean"
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "prepared"
+        ]
+      },
+      "prepare_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "space_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "quantity": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999999
+      },
+      "available_units": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999999
+      },
+      "confirmation_text": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      }
+    },
+    "required": [
+      "success",
+      "simulated",
+      "action",
+      "prepare_id",
+      "space_id",
+      "quantity",
+      "available_units",
+      "confirmation_text"
+    ],
+    "additionalProperties": false
+  }
+}

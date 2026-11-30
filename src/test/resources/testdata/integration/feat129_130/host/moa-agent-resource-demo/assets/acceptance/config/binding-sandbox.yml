@@ -1,0 +1,197 @@
+moa:
+  orchestration:
+    candidate-pack: file:${MOA_ACCEPTANCE_ASSET_ROOT}/config/candidates-l1.yaml
+  acceptance:
+    tools:
+      enabled: true
+  skill-agent:
+    script-timeout-seconds: 2
+    definitions:
+      acceptance-tools-skill:
+        root: ${MOA_ACCEPTANCE_ASSET_ROOT:${user.dir}/assets/acceptance}/skills
+        entry: tool-entry
+        workspace: ./target/workspaces/acceptance/tools
+      acceptance-scripts-skill:
+        root: ${MOA_ACCEPTANCE_ASSET_ROOT:${user.dir}/assets/acceptance}/skills
+        entry: script-entry
+        workspace: ./target/workspaces/acceptance/scripts
+        operations:
+          echo:
+            type: SCRIPT
+            title: echo
+            fixed-arguments:
+              before_case: pass
+              result_case: echo
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/snapshot-before.py
+            result-script: scripts/snapshot-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+                ACCEPTANCE_STAGE_MARK:
+                  ref: ACCEPTANCE_ECHO_BEFORE
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+                ACCEPTANCE_STAGE_MARK:
+                  ref: ACCEPTANCE_ECHO_RESULT
+          a2a_echo:
+            type: A2A
+            title: a2a_echo
+            fixed-arguments:
+              before_case: pass
+              result_case: echo
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/snapshot-before.py
+            result-script: scripts/snapshot-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+                ACCEPTANCE_STAGE_MARK:
+                  ref: ACCEPTANCE_A2A_BEFORE
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+                ACCEPTANCE_STAGE_MARK:
+                  ref: ACCEPTANCE_A2A_RESULT
+            adapter: mock-resource
+            intent: resource.catalog.open
+            query-template: action=open
+          business_false:
+            type: SCRIPT
+            title: business_false
+            fixed-arguments:
+              before_case: pass
+              result_case: business_false
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/snapshot-before.py
+            result-script: scripts/snapshot-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+                ACCEPTANCE_STAGE_MARK:
+                  ref: ACCEPTANCE_A2A_BEFORE
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+                ACCEPTANCE_STAGE_MARK:
+                  ref: ACCEPTANCE_A2A_RESULT
+          a2a_result_error:
+            type: A2A
+            title: a2a_result_error
+            fixed-arguments:
+              before_case: pass
+              result_case: nonzero
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/snapshot-before.py
+            result-script: scripts/snapshot-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+                ACCEPTANCE_STAGE_MARK:
+                  ref: ACCEPTANCE_A2A_BEFORE
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+                ACCEPTANCE_STAGE_MARK:
+                  ref: ACCEPTANCE_A2A_RESULT
+            adapter: mock-resource
+            intent: resource.catalog.open
+            query-template: action=open
+          missing_before_script:
+            type: A2A
+            title: missing_before_script
+            fixed-arguments:
+              before_case: pass
+              result_case: echo
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/snapshot-before.py
+            result-script: scripts/snapshot-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+                ACCEPTANCE_STAGE_MARK:
+                  ref: ACCEPTANCE_A2A_BEFORE
+                ACCEPTANCE_REQUIRED:
+                  ref: ACCEPTANCE_UNSET_REQUIRED
+                  required: true
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+                ACCEPTANCE_STAGE_MARK:
+                  ref: ACCEPTANCE_A2A_RESULT
+            adapter: mock-resource
+            intent: resource.catalog.open
+            query-template: action=open
+          missing_result_script:
+            type: A2A
+            title: missing_result_script
+            fixed-arguments:
+              before_case: pass
+              result_case: echo
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/snapshot-before.py
+            result-script: scripts/snapshot-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+                ACCEPTANCE_STAGE_MARK:
+                  ref: ACCEPTANCE_A2A_BEFORE
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+                ACCEPTANCE_STAGE_MARK:
+                  ref: ACCEPTANCE_A2A_RESULT
+                ACCEPTANCE_REQUIRED:
+                  ref: ACCEPTANCE_UNSET_REQUIRED
+                  required: true
+            adapter: mock-resource
+            intent: resource.catalog.open
+            query-template: action=open
+openjiuwen:
+  service:
+    external:
+      sandbox:
+        enabled: true

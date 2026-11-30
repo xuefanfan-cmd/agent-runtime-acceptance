@@ -1,0 +1,138 @@
+{
+  "input": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "enum": [
+          "recommend"
+        ]
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "additionalProperties": false
+  },
+  "result": {
+    "type": "object",
+    "properties": {
+      "success": {
+        "type": "boolean"
+      },
+      "simulated": {
+        "type": "boolean"
+      },
+      "context_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "recommendation_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "action": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "enum": [
+          "recommended"
+        ]
+      },
+      "batch": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 2
+      },
+      "packages": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "cost": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "cost"
+          ],
+          "additionalProperties": false
+        },
+        "maxItems": 2
+      }
+    },
+    "required": [
+      "success",
+      "simulated",
+      "context_id",
+      "recommendation_id",
+      "action",
+      "batch",
+      "packages"
+    ],
+    "additionalProperties": false
+  },
+  "summary": {
+    "type": "object",
+    "properties": {
+      "batch": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 2
+      },
+      "packages": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "cost": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "cost"
+          ],
+          "additionalProperties": false
+        },
+        "maxItems": 2
+      }
+    },
+    "required": [
+      "batch",
+      "packages"
+    ],
+    "additionalProperties": false
+  }
+}

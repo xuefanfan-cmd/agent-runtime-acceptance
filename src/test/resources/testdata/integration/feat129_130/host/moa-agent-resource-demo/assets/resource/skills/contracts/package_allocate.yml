@@ -1,0 +1,163 @@
+{
+  "input": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "enum": [
+          "allocate"
+        ]
+      },
+      "recommendation_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "package_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "source": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "enum": [
+          "共享额度池"
+        ],
+        "title": "来源"
+      },
+      "target": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "enum": [
+          "演示项目"
+        ],
+        "title": "目标"
+      },
+      "quantity": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000,
+        "title": "调拨额度"
+      }
+    },
+    "required": [
+      "action",
+      "recommendation_id",
+      "package_id",
+      "source",
+      "target",
+      "quantity"
+    ],
+    "additionalProperties": false
+  },
+  "result": {
+    "type": "object",
+    "properties": {
+      "success": {
+        "type": "boolean"
+      },
+      "simulated": {
+        "type": "boolean"
+      },
+      "context_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "recommendation_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "action": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "enum": [
+          "allocated"
+        ]
+      },
+      "receipt_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "quantity": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "requested_quantity": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      },
+      "project_before": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "project_after": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "shared_after": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      }
+    },
+    "required": [
+      "success",
+      "simulated",
+      "context_id",
+      "recommendation_id",
+      "action",
+      "receipt_id",
+      "quantity",
+      "requested_quantity",
+      "project_before",
+      "project_after",
+      "shared_after"
+    ],
+    "additionalProperties": false
+  },
+  "summary": {
+    "type": "object",
+    "properties": {
+      "quantity": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "project_after": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "shared_after": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "receipt_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      }
+    },
+    "required": [
+      "quantity",
+      "project_after",
+      "shared_after",
+      "receipt_id"
+    ],
+    "additionalProperties": false
+  }
+}

@@ -1,0 +1,236 @@
+moa:
+  skill-agent:
+    enabled: true
+    root: ''
+    entry: ''
+    sandbox-server-id: resource-session-sandbox
+    definitions:
+      resource-query-skill:
+        root: ${MOA_DEMO_ASSET_ROOT:${user.dir}/assets/resource/skills}
+        entry: resource-query-entry
+        workspace: ./target/workspaces/resource-query
+        operations:
+          catalog_open:
+            type: A2A
+            title: 打开资源目录
+            adapter: mock-resource
+            intent: resource.catalog.open
+            query-template: action=open
+            contract-file: contracts/catalog_open.yml
+            max-calls: 1
+          catalog_filter:
+            type: SCRIPT
+            title: 筛选目录
+            result-script: scripts/resource_refine.py
+            next-operation: catalog_bind
+            max-calls: 1
+            contract-file: contracts/catalog_filter.yml
+            input-bindings:
+              catalog_id:
+                operation: catalog_open
+                path: /catalog_id
+              context_id:
+                operation: catalog_open
+                path: /context_id
+            script-environment:
+              result-script:
+                RESOURCE_MCP_URL:
+                  ref: RESOURCE_MCP_URL
+                RESOURCE_MCP_TOKEN:
+                  ref: RESOURCE_MCP_TOKEN
+                RESOURCE_MCP_APP:
+                  ref: RESOURCE_MCP_APP
+          catalog_bind:
+            type: A2A
+            title: 绑定筛选目录
+            adapter: mock-resource
+            intent: resource.catalog.bind
+            query-template: 'catalog_id={catalog_id}
+
+              proposal_id={proposal_id}'
+            contract-file: contracts/catalog_bind.yml
+            max-calls: 1
+            internal: true
+            result-script: scripts/resource_catalog_result.py
+            input-bindings:
+              catalog_id:
+                operation: catalog_open
+                path: /catalog_id
+              proposal_id:
+                operation: catalog_filter
+                path: /proposal_id
+      resource-package-skill:
+        root: ${MOA_DEMO_ASSET_ROOT:${user.dir}/assets/resource/skills}
+        entry: resource-package-entry
+        workspace: ./target/workspaces/resource-package
+        max-iterations: 50
+        operations:
+          recommend:
+            type: A2A
+            title: 推荐资源套餐
+            adapter: mock-resource
+            intent: resource.package.recommend
+            query-template: action=recommend
+            fixed-arguments:
+              action: recommend
+            contract-file: contracts/package_recommend.yml
+            max-calls: 1
+            result-script: scripts/resource_package.py
+          refine:
+            type: SCRIPT
+            title: 更换套餐推荐批次
+            fixed-arguments:
+              action: refine
+            contract-file: contracts/package_refine.yml
+            max-calls: 1
+            result-script: scripts/resource_package_refine.py
+            next-operation: refine_bind
+            input-bindings:
+              recommendation_id:
+                operation: recommend
+                path: /recommendation_id
+              context_id:
+                operation: recommend
+                path: /context_id
+            script-environment:
+              result-script:
+                RESOURCE_MCP_URL:
+                  ref: RESOURCE_MCP_URL
+                RESOURCE_MCP_TOKEN:
+                  ref: RESOURCE_MCP_TOKEN
+                RESOURCE_MCP_APP:
+                  ref: RESOURCE_MCP_APP
+          refine_bind:
+            type: A2A
+            title: 核实第二批套餐
+            adapter: mock-resource
+            intent: resource.package.bind
+            query-template: 'recommendation_id={recommendation_id}
+
+              proposal_id={proposal_id}'
+            fixed-arguments:
+              action: refine_bind
+            contract-file: contracts/package_refine_bind.yml
+            max-calls: 1
+            result-script: scripts/resource_package.py
+            internal: true
+            input-bindings:
+              recommendation_id:
+                operation: refine
+                path: /recommendation_id
+              proposal_id:
+                operation: refine
+                path: /proposal_id
+          select:
+            type: SCRIPT
+            title: 校验当前套餐选择
+            fixed-arguments:
+              action: select
+            contract-file: contracts/package_select.yml
+            max-calls: 3
+            result-script: scripts/resource_package.py
+          project_quota:
+            type: A2A
+            title: 查询项目可用额度
+            adapter: mock-resource
+            intent: resource.package.project_quota
+            query-template: 'recommendation_id={recommendation_id}
+
+              package_id={package_id}'
+            fixed-arguments:
+              action: project_quota
+            contract-file: contracts/package_project_quota.yml
+            max-calls: 2
+            result-script: scripts/resource_package.py
+            input-bindings:
+              recommendation_id:
+                operation: select
+                path: /recommendation_id
+              package_id:
+                operation: select
+                path: /package_id
+            before-script: scripts/resource_package.py
+          shared_quota:
+            type: A2A
+            title: 查询共享池可用额度
+            adapter: mock-resource
+            intent: resource.package.shared_quota
+            query-template: 'recommendation_id={recommendation_id}
+
+              package_id={package_id}'
+            fixed-arguments:
+              action: shared_quota
+            contract-file: contracts/package_shared_quota.yml
+            max-calls: 1
+            result-script: scripts/resource_package.py
+            input-bindings:
+              recommendation_id:
+                operation: select
+                path: /recommendation_id
+              package_id:
+                operation: select
+                path: /package_id
+            before-script: scripts/resource_package.py
+          finish_unavailable:
+            type: SCRIPT
+            title: 核实额度不足并结束办理（未开通）
+            fixed-arguments:
+              action: finish_unavailable
+            contract-file: contracts/package_finish_unavailable.yml
+            max-calls: 1
+            result-script: scripts/resource_package.py
+            terminal: true
+            input-bindings:
+              recommendation_id:
+                operation: select
+                path: /recommendation_id
+              package_id:
+                operation: select
+                path: /package_id
+          allocate:
+            type: A2A
+            title: 调拨共享额度到项目
+            adapter: mock-resource
+            intent: resource.package.allocate
+            query-template: 'recommendation_id={recommendation_id}
+
+              package_id={package_id}
+
+              quantity={quantity}'
+            fixed-arguments:
+              action: allocate
+            contract-file: contracts/package_allocate.yml
+            max-calls: 1
+            result-script: scripts/resource_package.py
+            input-bindings:
+              recommendation_id:
+                operation: select
+                path: /recommendation_id
+              package_id:
+                operation: select
+                path: /package_id
+            confirmation-required: true
+            before-script: scripts/resource_package.py
+          activate:
+            type: A2A
+            title: 开通所选资源套餐
+            adapter: mock-resource
+            intent: resource.package.activate
+            query-template: 'recommendation_id={recommendation_id}
+
+              package_id={package_id}'
+            fixed-arguments:
+              action: activate
+            contract-file: contracts/package_activate.yml
+            max-calls: 1
+            result-script: scripts/resource_package.py
+            terminal: true
+            input-bindings:
+              recommendation_id:
+                operation: select
+                path: /recommendation_id
+              package_id:
+                operation: select
+                path: /package_id
+            confirmation-required: true
+            before-script: scripts/resource_package.py

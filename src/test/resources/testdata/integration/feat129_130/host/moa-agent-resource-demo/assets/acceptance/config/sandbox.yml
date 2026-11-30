@@ -1,0 +1,8 @@
+spring:
+  config:
+    import: file:${MOA_ACCEPTANCE_ASSET_ROOT:${user.dir}/assets/acceptance}/config/features.yml
+openjiuwen:
+  service:
+    external:
+      sandbox:
+        enabled: true

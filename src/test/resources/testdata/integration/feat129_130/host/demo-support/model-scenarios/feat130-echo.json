@@ -1,0 +1,40 @@
+{
+  "steps": [
+    {
+      "match": {
+        "tools_include": [
+          "call_mcp"
+        ],
+        "messages_contain": [
+          "RUN_ID=demo130;"
+        ]
+      },
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_demo130",
+            "type": "function",
+            "function": {
+              "name": "call_mcp",
+              "arguments": "{\"operation\":\"echo\",\"arguments\":{\"run_id\":\"demo130\",\"marker\":\"MARK130\"}}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "match": {
+        "last_role": "tool",
+        "messages_contain": [
+          "call_demo130"
+        ]
+      },
+      "message": {
+        "role": "assistant",
+        "content": "已收到工具返回，请以工具结果和独立业务记录判定。"
+      }
+    }
+  ]
+}

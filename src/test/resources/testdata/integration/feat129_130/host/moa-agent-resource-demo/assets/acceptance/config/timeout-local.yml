@@ -1,0 +1,660 @@
+moa:
+  orchestration:
+    candidate-pack: file:${MOA_ACCEPTANCE_ASSET_ROOT}/config/candidates-l1.yaml
+  acceptance:
+    tools:
+      enabled: true
+  skill-agent:
+    script-timeout-seconds: 1
+    definitions:
+      acceptance-tools-skill:
+        root: ${MOA_ACCEPTANCE_ASSET_ROOT:${user.dir}/assets/acceptance}/skills
+        entry: tool-entry
+        workspace: ./target/workspaces/acceptance/tools
+      acceptance-scripts-skill:
+        root: ${MOA_ACCEPTANCE_ASSET_ROOT:${user.dir}/assets/acceptance}/skills
+        entry: script-entry
+        workspace: ./target/workspaces/acceptance/scripts
+        operations:
+          echo:
+            type: SCRIPT
+            title: echo
+            fixed-arguments:
+              before_case: pass
+              result_case: echo
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          before_deny:
+            type: SCRIPT
+            title: before_deny
+            fixed-arguments:
+              before_case: deny
+              result_case: echo
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          before_timeout:
+            type: SCRIPT
+            title: before_timeout
+            fixed-arguments:
+              before_case: timeout
+              result_case: echo
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          result_timeout:
+            type: SCRIPT
+            title: result_timeout
+            fixed-arguments:
+              before_case: pass
+              result_case: timeout
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          bad_json:
+            type: SCRIPT
+            title: bad_json
+            fixed-arguments:
+              before_case: pass
+              result_case: bad_json
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          nonzero:
+            type: SCRIPT
+            title: nonzero
+            fixed-arguments:
+              before_case: pass
+              result_case: nonzero
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          oversize:
+            type: SCRIPT
+            title: oversize
+            fixed-arguments:
+              before_case: pass
+              result_case: oversize
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          schema_error:
+            type: SCRIPT
+            title: schema_error
+            fixed-arguments:
+              before_case: pass
+              result_case: schema_error
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          a2a_echo:
+            type: A2A
+            title: a2a_echo
+            fixed-arguments:
+              before_case: pass
+              result_case: echo
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+            adapter: mock-resource
+            intent: resource.catalog.open
+            query-template: action=open
+          a2a_result_timeout:
+            type: A2A
+            title: a2a_result_timeout
+            fixed-arguments:
+              before_case: pass
+              result_case: timeout
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+            adapter: mock-resource
+            intent: resource.catalog.open
+            query-template: action=open
+          stdout_before:
+            type: SCRIPT
+            title: stdout_before
+            fixed-arguments:
+              before_case: pass
+              result_case: stdout_before
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          stdout_after:
+            type: SCRIPT
+            title: stdout_after
+            fixed-arguments:
+              before_case: pass
+              result_case: stdout_after
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          multi_json:
+            type: SCRIPT
+            title: multi_json
+            fixed-arguments:
+              before_case: pass
+              result_case: multi_json
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          array:
+            type: SCRIPT
+            title: array
+            fixed-arguments:
+              before_case: pass
+              result_case: array
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          string:
+            type: SCRIPT
+            title: string
+            fixed-arguments:
+              before_case: pass
+              result_case: string
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          number:
+            type: SCRIPT
+            title: number
+            fixed-arguments:
+              before_case: pass
+              result_case: number
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          'null':
+            type: SCRIPT
+            title: 'null'
+            fixed-arguments:
+              before_case: pass
+              result_case: 'null'
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          empty:
+            type: SCRIPT
+            title: empty
+            fixed-arguments:
+              before_case: pass
+              result_case: empty
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          stderr:
+            type: SCRIPT
+            title: stderr
+            fixed-arguments:
+              before_case: pass
+              result_case: stderr
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          business_false:
+            type: SCRIPT
+            title: business_false
+            fixed-arguments:
+              before_case: pass
+              result_case: business_false
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          missing_module:
+            type: SCRIPT
+            title: missing_module
+            fixed-arguments:
+              before_case: pass
+              result_case: missing_module
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          summary_error:
+            type: SCRIPT
+            title: summary_error
+            fixed-arguments:
+              before_case: pass
+              result_case: summary_error
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          timeout_text_failure:
+            type: SCRIPT
+            title: timeout_text_failure
+            fixed-arguments:
+              before_case: pass
+              result_case: timeout_text_failure
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          a2a_before_deny:
+            type: A2A
+            title: a2a_before_deny
+            fixed-arguments:
+              before_case: deny
+              result_case: echo
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+            adapter: mock-resource
+            intent: resource.catalog.open
+            query-template: action=open
+          a2a_before_error:
+            type: A2A
+            title: a2a_before_error
+            fixed-arguments:
+              before_case: error
+              result_case: echo
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+            adapter: mock-resource
+            intent: resource.catalog.open
+            query-template: action=open
+          a2a_result_error:
+            type: A2A
+            title: a2a_result_error
+            fixed-arguments:
+              before_case: pass
+              result_case: nonzero
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+            adapter: mock-resource
+            intent: resource.catalog.open
+            query-template: action=open
+          a2a_dual_budget:
+            type: A2A
+            title: a2a_dual_budget
+            fixed-arguments:
+              before_case: delay
+              result_case: delay
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+            adapter: mock-resource
+            intent: resource.catalog.open
+            query-template: action=open
+          a2a_before_timeout:
+            type: A2A
+            title: a2a_before_timeout
+            fixed-arguments:
+              before_case: timeout
+              result_case: echo
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+            adapter: mock-resource
+            intent: resource.catalog.open
+            query-template: action=open
+openjiuwen:
+  service:
+    external:
+      sandbox:
+        enabled: false

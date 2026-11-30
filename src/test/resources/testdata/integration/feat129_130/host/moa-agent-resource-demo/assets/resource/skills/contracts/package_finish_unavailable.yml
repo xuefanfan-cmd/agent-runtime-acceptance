@@ -1,0 +1,211 @@
+{
+  "input": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "finish_unavailable"
+        ]
+      },
+      "recommendation_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "package_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      }
+    },
+    "required": [
+      "action",
+      "recommendation_id",
+      "package_id"
+    ],
+    "additionalProperties": false
+  },
+  "result": {
+    "type": "object",
+    "properties": {
+      "outcome": {
+        "type": "string",
+        "enum": [
+          "NOT_ACTIVATED"
+        ]
+      },
+      "reason": {
+        "type": "string",
+        "enum": [
+          "INSUFFICIENT_QUOTA"
+        ]
+      },
+      "recommendation_completed": {
+        "type": "boolean",
+        "enum": [
+          true
+        ]
+      },
+      "allocated": {
+        "type": "boolean",
+        "enum": [
+          false
+        ]
+      },
+      "activated": {
+        "type": "boolean",
+        "enum": [
+          false
+        ]
+      },
+      "package_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "cost": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      },
+      "project_available": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "shared_available": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "gap": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      },
+      "shortfall": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      },
+      "context_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "recommendation_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      }
+    },
+    "required": [
+      "outcome",
+      "reason",
+      "recommendation_completed",
+      "allocated",
+      "activated",
+      "package_id",
+      "name",
+      "cost",
+      "project_available",
+      "shared_available",
+      "gap",
+      "shortfall",
+      "context_id",
+      "recommendation_id"
+    ],
+    "additionalProperties": false
+  },
+  "summary": {
+    "type": "object",
+    "properties": {
+      "outcome": {
+        "type": "string",
+        "enum": [
+          "NOT_ACTIVATED"
+        ]
+      },
+      "reason": {
+        "type": "string",
+        "enum": [
+          "INSUFFICIENT_QUOTA"
+        ]
+      },
+      "recommendation_completed": {
+        "type": "boolean",
+        "enum": [
+          true
+        ]
+      },
+      "allocated": {
+        "type": "boolean",
+        "enum": [
+          false
+        ]
+      },
+      "activated": {
+        "type": "boolean",
+        "enum": [
+          false
+        ]
+      },
+      "package_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "cost": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      },
+      "project_available": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "shared_available": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "gap": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      },
+      "shortfall": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      }
+    },
+    "required": [
+      "outcome",
+      "reason",
+      "recommendation_completed",
+      "allocated",
+      "activated",
+      "package_id",
+      "name",
+      "cost",
+      "project_available",
+      "shared_available",
+      "gap",
+      "shortfall"
+    ],
+    "additionalProperties": false
+  }
+}

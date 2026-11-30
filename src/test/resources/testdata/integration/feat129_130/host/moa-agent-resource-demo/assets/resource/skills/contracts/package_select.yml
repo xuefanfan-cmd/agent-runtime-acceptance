@@ -1,0 +1,95 @@
+{
+  "input": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "enum": [
+          "select"
+        ]
+      },
+      "package_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      }
+    },
+    "required": [
+      "action",
+      "package_id"
+    ],
+    "additionalProperties": false
+  },
+  "result": {
+    "type": "object",
+    "properties": {
+      "package_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "cost": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      },
+      "recommendation_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "context_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "recommendation_version": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      }
+    },
+    "required": [
+      "package_id",
+      "name",
+      "cost",
+      "recommendation_id",
+      "context_id",
+      "recommendation_version"
+    ],
+    "additionalProperties": false
+  },
+  "summary": {
+    "type": "object",
+    "properties": {
+      "package_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "cost": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      }
+    },
+    "required": [
+      "package_id",
+      "name",
+      "cost"
+    ],
+    "additionalProperties": false
+  }
+}

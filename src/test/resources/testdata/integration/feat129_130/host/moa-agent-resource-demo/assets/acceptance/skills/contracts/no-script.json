@@ -1,0 +1,98 @@
+{
+  "input": {
+    "type": "object",
+    "properties": {
+      "run_id": {
+        "type": "string"
+      },
+      "marker": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "run_id",
+      "marker"
+    ],
+    "additionalProperties": false
+  },
+  "result": {
+    "type": "object",
+    "properties": {
+      "success": {
+        "type": "boolean",
+        "enum": [
+          true
+        ]
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "directory"
+        ]
+      },
+      "catalog_id": {
+        "type": "string"
+      },
+      "context_id": {
+        "type": "string"
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "compute",
+                "storage"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "maxItems": 20
+      },
+      "simulated": {
+        "type": "boolean",
+        "enum": [
+          true
+        ]
+      }
+    },
+    "required": [
+      "success",
+      "action",
+      "items",
+      "simulated"
+    ],
+    "additionalProperties": false
+  },
+  "summary": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "additionalProperties": false
+  }
+}

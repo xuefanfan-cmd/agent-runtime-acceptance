@@ -1,0 +1,24 @@
+{
+  "source_root": "../..",
+  "java": "java",
+  "resource_jar": "../../../../../../../target/feat129-130-host/resource/target/moa-agent-resource-demo-0.1.4.jar",
+  "mock_jar": "../../../../../../../target/feat129-130-host/business/target/moa-feat129-130-business-mock-0.1.4.jar",
+  "ports": {
+    "mock": 19301,
+    "l2": 19329,
+    "l1": 19319
+  },
+  "mode": "local",
+  "sandbox_url": "http://127.0.0.1:8321",
+  "sandbox_mock_host": "127.0.0.1",
+  "mock_bind_address": "127.0.0.1",
+  "redis_host": "127.0.0.1",
+  "redis_port": 6379,
+  "redis_database": 14,
+  "startup_timeout": 180,
+  "request_timeout": 240,
+  "extra_env": {},
+  "model_settings_file": "",
+  "java_socket_tmp": "target/moa-java-socket",
+  "extension_jar": "target/feat129-130-host/moa-acceptance-extension.jar"
+}

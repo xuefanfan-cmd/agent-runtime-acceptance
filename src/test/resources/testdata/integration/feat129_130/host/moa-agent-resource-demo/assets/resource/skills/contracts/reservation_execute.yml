@@ -1,0 +1,129 @@
+{
+  "input": {
+    "type": "object",
+    "properties": {
+      "prepare_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "confirmation_text": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "title": "本次预留内容"
+      }
+    },
+    "required": [
+      "prepare_id",
+      "confirmation_text"
+    ],
+    "additionalProperties": false
+  },
+  "result": {
+    "type": "object",
+    "properties": {
+      "success": {
+        "type": "boolean"
+      },
+      "simulated": {
+        "type": "boolean"
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "reserved"
+        ]
+      },
+      "receipt_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "space_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "quantity": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999999
+      },
+      "before_units": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999999
+      },
+      "after_units": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999999
+      }
+    },
+    "required": [
+      "success",
+      "simulated",
+      "action",
+      "receipt_id",
+      "space_id",
+      "quantity",
+      "before_units",
+      "after_units"
+    ],
+    "additionalProperties": false
+  },
+  "summary": {
+    "type": "object",
+    "properties": {
+      "success": {
+        "type": "boolean"
+      },
+      "simulated": {
+        "type": "boolean"
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "reserved"
+        ]
+      },
+      "receipt_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "space_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "quantity": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999999
+      },
+      "before_units": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999999
+      },
+      "after_units": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999999
+      }
+    },
+    "required": [
+      "success",
+      "simulated",
+      "action",
+      "receipt_id",
+      "space_id",
+      "quantity",
+      "before_units",
+      "after_units"
+    ],
+    "additionalProperties": false
+  }
+}

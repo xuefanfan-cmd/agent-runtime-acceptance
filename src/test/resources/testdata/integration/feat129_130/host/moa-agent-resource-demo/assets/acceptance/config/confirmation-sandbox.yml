@@ -1,0 +1,76 @@
+moa:
+  orchestration:
+    candidate-pack: file:${MOA_ACCEPTANCE_ASSET_ROOT}/config/candidates-l1.yaml
+  acceptance:
+    tools:
+      enabled: true
+  skill-agent:
+    script-timeout-seconds: 2
+    definitions:
+      acceptance-tools-skill:
+        root: ${MOA_ACCEPTANCE_ASSET_ROOT:${user.dir}/assets/acceptance}/skills
+        entry: script-entry
+        workspace: ./target/workspaces/acceptance/scripts
+        operations:
+          a2a_confirm:
+            type: A2A
+            title: a2a_echo
+            fixed-arguments:
+              before_case: pass
+              result_case: echo
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+            adapter: mock-resource
+            intent: resource.catalog.open
+            query-template: action=open
+            confirmation-required: true
+      acceptance-scripts-skill:
+        root: ${MOA_ACCEPTANCE_ASSET_ROOT:${user.dir}/assets/acceptance}/skills
+        entry: script-entry
+        workspace: ./target/workspaces/acceptance/scripts
+        operations:
+          a2a_confirm:
+            type: A2A
+            title: a2a_echo
+            fixed-arguments:
+              before_case: pass
+              result_case: echo
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/lifecycle-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+            adapter: mock-resource
+            intent: resource.catalog.open
+            query-template: action=open
+            confirmation-required: true
+openjiuwen:
+  service:
+    external:
+      sandbox:
+        enabled: true

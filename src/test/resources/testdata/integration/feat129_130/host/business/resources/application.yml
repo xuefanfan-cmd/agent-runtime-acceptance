@@ -1,0 +1,11 @@
+server:
+  address: 127.0.0.1
+spring:
+  application:
+    name: moa-demo-mock
+  profiles:
+    default: mock
+moa:
+  demo:
+    mock:
+      business: TOURISM

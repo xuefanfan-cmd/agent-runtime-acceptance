@@ -1,0 +1,7 @@
+**/target/
+**/__pycache__/
+logs/
+*.log
+*.local.json
+.env
+*.pyc

@@ -1,0 +1,14 @@
+sut:
+  agents:
+    hotel:
+      artifact: travel-callbatch-hotel
+      group: com.openjiuwen.example
+      version: 0.1.2
+    mainplan:
+      artifact: travel-callbatch-mainplan
+      group: com.openjiuwen.example
+      version: 0.1.2
+    trip:
+      artifact: travel-callbatch-trip
+      group: com.openjiuwen.example
+      version: 0.1.2

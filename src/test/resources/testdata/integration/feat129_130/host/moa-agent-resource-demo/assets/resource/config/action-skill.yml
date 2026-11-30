@@ -1,0 +1,50 @@
+moa:
+  skill-agent:
+    enabled: true
+    agent-id: resource-action-skill
+    entry: resource-action-entry
+    operations:
+      reservation_prepare:
+        type: A2A
+        title: 准备容量预留
+        adapter: mock-resource
+        intent: resource.reservation.prepare
+        query-template: quantity={quantity}
+        contract-file: contracts/reservation_prepare.yml
+        max-calls: 1
+      reservation_execute:
+        type: A2A
+        title: 执行容量预留
+        adapter: mock-resource
+        intent: resource.reservation.execute
+        query-template: 'prepare_id={prepare_id}
+
+          confirmation_text={confirmation_text}'
+        contract-file: contracts/reservation_execute.yml
+        max-calls: 1
+        confirmation-required: true
+        input-bindings:
+          prepare_id:
+            operation: reservation_prepare
+            path: /prepare_id
+      points_query:
+        type: A2A
+        title: 查询平台积分
+        adapter: mock-resource
+        intent: resource.points.query
+        query-template: action=query
+        contract-file: contracts/points_read.yml
+        max-calls: 1
+        fixed-arguments:
+          action: query
+      points_details:
+        type: A2A
+        title: 查询积分明细
+        adapter: mock-resource
+        intent: resource.points.details
+        query-template: action=details
+        contract-file: contracts/points_read.yml
+        max-calls: 1
+        fixed-arguments:
+          action: details
+    root: ${MOA_DEMO_ASSET_ROOT:${user.dir}/assets/resource/skills}

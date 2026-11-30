@@ -1,0 +1,40 @@
+{
+  "steps": [
+    {
+      "match": {
+        "tools_include": [
+          "acceptance_resource_function"
+        ],
+        "messages_contain": [
+          "RUN_ID=demo129;"
+        ]
+      },
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_demo129",
+            "type": "function",
+            "function": {
+              "name": "acceptance_resource_function",
+              "arguments": "{\"run_id\":\"demo129\",\"marker\":\"MARK129\"}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "match": {
+        "last_role": "tool",
+        "messages_contain": [
+          "call_demo129"
+        ]
+      },
+      "message": {
+        "role": "assistant",
+        "content": "已收到工具返回，请以工具结果和独立业务记录判定。"
+      }
+    }
+  ]
+}

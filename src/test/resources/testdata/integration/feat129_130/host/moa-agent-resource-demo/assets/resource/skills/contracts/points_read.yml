@@ -1,0 +1,152 @@
+{
+  "input": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "query",
+          "details"
+        ]
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "additionalProperties": false
+  },
+  "result": {
+    "type": "object",
+    "properties": {
+      "success": {
+        "type": "boolean"
+      },
+      "simulated": {
+        "type": "boolean"
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "query",
+          "details"
+        ]
+      },
+      "user_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "available_points": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999999
+      },
+      "point_entries": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "entry_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "points": {
+              "type": "integer",
+              "minimum": -999999,
+              "maximum": 999999
+            }
+          },
+          "required": [
+            "entry_id",
+            "label",
+            "points"
+          ],
+          "additionalProperties": false
+        },
+        "maxItems": 20
+      }
+    },
+    "required": [
+      "success",
+      "simulated",
+      "action",
+      "user_id",
+      "available_points",
+      "point_entries"
+    ],
+    "additionalProperties": false
+  },
+  "summary": {
+    "type": "object",
+    "properties": {
+      "success": {
+        "type": "boolean"
+      },
+      "simulated": {
+        "type": "boolean"
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "query",
+          "details"
+        ]
+      },
+      "user_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "available_points": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999999
+      },
+      "point_entries": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "entry_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "points": {
+              "type": "integer",
+              "minimum": -999999,
+              "maximum": 999999
+            }
+          },
+          "required": [
+            "entry_id",
+            "label",
+            "points"
+          ],
+          "additionalProperties": false
+        },
+        "maxItems": 20
+      }
+    },
+    "required": [
+      "success",
+      "simulated",
+      "action",
+      "user_id",
+      "available_points",
+      "point_entries"
+    ],
+    "additionalProperties": false
+  }
+}

@@ -1,0 +1,14 @@
+envs:
+  openjiuwen:
+    maven:
+      flags: -o
+    sources:
+      agent-core-java:
+        ref: develop
+      agent-runtime-java:
+        ref: develop
+      agent-solution:
+        ref: common
+    steps:
+    - source: agent-solution
+      module: common/example/multi-react-travel-callbatch-demo

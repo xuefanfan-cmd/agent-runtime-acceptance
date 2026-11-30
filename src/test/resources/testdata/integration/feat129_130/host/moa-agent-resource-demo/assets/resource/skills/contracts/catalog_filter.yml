@@ -1,0 +1,172 @@
+{
+  "input": {
+    "type": "object",
+    "properties": {
+      "catalog_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "context_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "compute",
+          "storage"
+        ]
+      }
+    },
+    "required": [
+      "catalog_id",
+      "context_id",
+      "kind"
+    ],
+    "additionalProperties": false
+  },
+  "result": {
+    "type": "object",
+    "properties": {
+      "success": {
+        "type": "boolean"
+      },
+      "simulated": {
+        "type": "boolean"
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "proposal"
+        ]
+      },
+      "catalog_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "context_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "proposal_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "compute",
+                "storage"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "maxItems": 20
+      }
+    },
+    "required": [
+      "success",
+      "simulated",
+      "action",
+      "catalog_id",
+      "context_id",
+      "proposal_id",
+      "items"
+    ],
+    "additionalProperties": false
+  },
+  "summary": {
+    "type": "object",
+    "properties": {
+      "success": {
+        "type": "boolean"
+      },
+      "simulated": {
+        "type": "boolean"
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "directory"
+        ]
+      },
+      "catalog_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "context_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "compute",
+                "storage"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "maxItems": 20
+      }
+    },
+    "required": [
+      "success",
+      "simulated",
+      "action",
+      "catalog_id",
+      "context_id",
+      "items"
+    ],
+    "additionalProperties": false
+  }
+}

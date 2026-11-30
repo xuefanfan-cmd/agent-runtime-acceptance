@@ -1,0 +1,9 @@
+{
+  "source": "D:\\code-agent\\agent-solution\\common\\agents\\moa-agent\\src\\main\\resources\\application.yml",
+  "sha256": "a85d29a03ed130ffa63a562321bf0f808e9a3a7111bd7ba2492cefde5a927cf9",
+  "copiedSubtree": "openjiuwen.service.external.sandbox",
+  "overrides": [
+    "servers[0].service-url: fixture-owned real jiuwenbox endpoint"
+  ],
+  "enabled": "${OPENJIUWEN_SANDBOX_ENABLED:true}"
+}

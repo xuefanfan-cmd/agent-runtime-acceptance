@@ -1,0 +1,54 @@
+schema_version: 1
+inputs:
+  feature_docs: ../feature-docs/develop/02-features
+  l2_docs: ../feature-docs/develop/03-architecture/L2-Low-Level-Design
+acceptance:
+  repo: .
+  test_environment: openjiuwen
+  application_file: src/test/resources/testdata/integration/feat096/demo-application.yml
+  sut_sources_file: src/test/resources/testdata/integration/feat096/sut-sources.yml
+test_targets:
+  reactagent:
+    package_dir: src/test/java/com/huawei/ascend/sit/cases/integration/react_travel
+    design_suffix: reactagent
+  deepagent:
+    package_dir: src/test/java/com/huawei/ascend/sit/cases/integration/deepagent_deepresearch
+    design_suffix: deepagent
+  workflow:
+    package_dir: src/test/java/com/huawei/ascend/sit/cases/integration/workflow_call
+    design_suffix: workflow
+local:
+  build_shell: powershell
+  test_runner: wsl
+  source_repositories:
+    agent-core-java: ../agent-core-java
+    agent-runtime-java: ../agent-runtime-java
+    agent-solution: ../agent-solution
+  maven_repo_windows: target/feat096-1112-confirm-m2
+  maven_repo_wsl: target/feat096-1112-confirm-m2
+  maven_settings: src/test/resources/testdata/integration/feat096/maven-settings.xml
+  maven_retry_count: 1
+  source_ref_policy: isolated-worktree
+  worktree_root: target/feature-acceptance-testing/worktrees
+  evidence_root: target/feature-acceptance-testing/feat096-implementation
+remote:
+  enabled: false
+  ssh_target: ''
+  acceptance_workspace: ''
+  acceptance_mode: isolated-sync
+  product_source_mode: existing
+  product_workspace_root: ''
+  java_home: ''
+  source_repositories:
+    agent-core-java: ''
+    agent-runtime-java: ''
+    agent-solution: ''
+  maven_repo_shared: ''
+  maven_repo_isolated_root: ''
+retention:
+  temporary_days: 7
+defects:
+  root: target/feature-acceptance-testing/defects
+  month_format: yyyyMM版本测试
+
+

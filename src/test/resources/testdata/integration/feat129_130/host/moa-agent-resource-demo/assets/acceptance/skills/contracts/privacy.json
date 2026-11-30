@@ -1,0 +1,118 @@
+{
+  "input": {
+    "type": "object",
+    "properties": {
+      "run_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "marker": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "before_case": {
+        "type": "string",
+        "enum": [
+          "pass",
+          "deny",
+          "timeout",
+          "error",
+          "delay"
+        ]
+      },
+      "result_case": {
+        "type": "string",
+        "enum": [
+          "echo",
+          "timeout",
+          "bad_json",
+          "nonzero",
+          "oversize",
+          "schema_error",
+          "stdout_before",
+          "stdout_after",
+          "multi_json",
+          "array",
+          "string",
+          "number",
+          "null",
+          "empty",
+          "stderr",
+          "business_false",
+          "missing_module",
+          "summary_error",
+          "timeout_text_failure",
+          "delay"
+        ]
+      },
+      "private_input": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "run_id",
+      "marker",
+      "before_case",
+      "result_case"
+    ],
+    "additionalProperties": false
+  },
+  "result": {
+    "type": "object",
+    "properties": {
+      "run_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "marker": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "private_marker": {
+        "type": "string"
+      },
+      "hostname": {
+        "type": "string"
+      },
+      "pid": {
+        "type": "integer"
+      },
+      "execution_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "run_id",
+      "marker",
+      "private_marker",
+      "hostname",
+      "pid",
+      "execution_id"
+    ],
+    "additionalProperties": false
+  },
+  "summary": {
+    "type": "object",
+    "properties": {
+      "run_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "marker": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      }
+    },
+    "required": [
+      "run_id",
+      "marker"
+    ],
+    "additionalProperties": false
+  }
+}

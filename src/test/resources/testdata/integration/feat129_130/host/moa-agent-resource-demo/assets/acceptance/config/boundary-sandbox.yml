@@ -1,0 +1,133 @@
+moa:
+  orchestration:
+    candidate-pack: file:${MOA_ACCEPTANCE_ASSET_ROOT}/config/candidates-l1.yaml
+  acceptance:
+    tools:
+      enabled: true
+  skill-agent:
+    script-timeout-seconds: 2
+    definitions:
+      acceptance-tools-skill:
+        root: ${MOA_ACCEPTANCE_ASSET_ROOT:${user.dir}/assets/acceptance}/skills
+        entry: tool-entry
+        workspace: ./target/workspaces/acceptance/tools
+      acceptance-scripts-skill:
+        root: ${MOA_ACCEPTANCE_ASSET_ROOT:${user.dir}/assets/acceptance}/skills
+        entry: script-entry
+        workspace: ./target/workspaces/acceptance/scripts
+        operations:
+          length_65535:
+            type: SCRIPT
+            title: length_65535
+            fixed-arguments:
+              before_case: pass
+              result_case: length_65535
+            contract-file: contracts/boundary.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/boundary-result.py
+            terminal: true
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          length_65536:
+            type: SCRIPT
+            title: length_65536
+            fixed-arguments:
+              before_case: pass
+              result_case: length_65536
+            contract-file: contracts/boundary.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/boundary-result.py
+            terminal: true
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          length_65537:
+            type: SCRIPT
+            title: length_65537
+            fixed-arguments:
+              before_case: pass
+              result_case: length_65537
+            contract-file: contracts/boundary.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/boundary-result.py
+            terminal: true
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          length_65540:
+            type: SCRIPT
+            title: length_65540
+            fixed-arguments:
+              before_case: pass
+              result_case: length_65540
+            contract-file: contracts/boundary.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/boundary-result.py
+            terminal: true
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+          business_false:
+            type: SCRIPT
+            title: business_false
+            fixed-arguments:
+              before_case: pass
+              result_case: business_false
+            contract-file: contracts/boundary.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/boundary-result.py
+            terminal: true
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+openjiuwen:
+  service:
+    external:
+      sandbox:
+        enabled: true

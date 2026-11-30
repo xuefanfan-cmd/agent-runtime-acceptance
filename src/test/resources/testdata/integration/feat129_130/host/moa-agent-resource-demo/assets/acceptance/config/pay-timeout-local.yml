@@ -1,0 +1,74 @@
+moa:
+  orchestration:
+    candidate-pack: file:${MOA_ACCEPTANCE_ASSET_ROOT}/config/candidates-l1.yaml
+  acceptance:
+    tools:
+      enabled: true
+  skill-agent:
+    script-timeout-seconds: 1
+    definitions:
+      acceptance-tools-skill:
+        root: ${MOA_ACCEPTANCE_ASSET_ROOT:${user.dir}/assets/acceptance}/skills
+        entry: tool-entry
+        workspace: ./target/workspaces/acceptance/tools
+      acceptance-scripts-skill:
+        root: ${MOA_ACCEPTANCE_ASSET_ROOT:${user.dir}/assets/acceptance}/skills
+        entry: script-entry
+        workspace: ./target/workspaces/acceptance/scripts
+        operations:
+          pay:
+            type: A2A
+            title: Synthetic confirmed payment
+            fixed-arguments:
+              before_case: pass
+              result_case: timeout
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/pay-timeout-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+            adapter: mock-resource
+            intent: resource.acceptance.pay
+            query-template: run_id={run_id}
+            confirmation-required: true
+          next:
+            type: A2A
+            title: Dependent action
+            fixed-arguments:
+              before_case: pass
+              result_case: echo
+            contract-file: contracts/lifecycle.json
+            max-calls: 1
+            before-script: scripts/lifecycle-before.py
+            result-script: scripts/pay-timeout-result.py
+            terminal: false
+            script-environment:
+              before-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+              result-script:
+                ACCEPTANCE_EVIDENCE_URL:
+                  ref: ACCEPTANCE_EVIDENCE_URL
+                ACCEPTANCE_EVIDENCE_TOKEN:
+                  ref: RESOURCE_INTENT_TOKEN
+            adapter: mock-resource
+            intent: resource.acceptance.next
+            query-template: run_id={run_id}
+openjiuwen:
+  service:
+    external:
+      sandbox:
+        enabled: false

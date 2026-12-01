@@ -182,7 +182,7 @@ depends_on: [FEAT-054, FEAT-109, FEAT-110, FEAT-111, FEAT-001, FEAT-008, FEAT-06
 | E1.1 | HALF_OPEN 无占用，5个合法请求同时发出，获准任务保持在途 | H/T/M/Q → 恰1条受理并有真实执行，probeInFlight=true | SIT / Probe；不依赖 claimId；先完成后受理第二任务不属于并发违规 |
 | E1.2 | 同一并发批次 | H/T → 其余4条503 HALF_OPEN，无新增任务 | SIT / Probe；与 E1.1 逐条结果 |
 | E2 | HALF_OPEN 正常探针完成 | T/Q → CLOSED、计数清零、名额释放 | SIT / Probe |
-| E3 | stub 返回实际注册的 business_failure 工具，arguments 为含 output 字符串的 JSON；真实 rail 生效 | M/T/Q → 专用业务终态、健康关门、清窗 | SIT / `Feat112ProbeTest`；出厂配置下该工具落入默认 ask，探针先停在待确认（部分承接；差距已在 DA L2 §1.4 登记，修复 openJiuwen/agent-solution!1131 未合入）；空查询结果不等于 business_failure |
+| E3 | stub 返回实际注册的 business_failure 工具，arguments 为含 output 字符串的 JSON；真实 rail 生效 | M/T/Q → 专用业务终态、健康关门、清窗 | SIT / `Feat112ProbeTest`；出厂配置下该工具落入默认 ask，故本场景单独部署、以场景 actrule 放行 `business_failure`（testplan 前置）。前置已成立，但流式执行下业务失败终态丢失、任务以 completed 结束（部分承接，见 §8.0000）；空查询结果不等于 business_failure |
 | E4 | HALF_OPEN，触发真实结构化上下文超限181012 | T/结构化错误/Q → INPUT_REJECTED 对应健康关门清窗 | SIT / Probe；上游 JSON 写错误名不足以证明映射，须核实 provider/core 路径；激活未证则不报 PASS |
 | E4-formats | CLOSED 空窗口；两种提供方格式各一次：`context_length_exceeded` 码配无长度字样的文案、`invalid_parameter_error` 码配输入长度范围文案 | T/Q → 每次样本+1、异常不变，与提供方格式和文案无关 | SIT / `Feat112WindowAccountingTest`；core 按提供方错误码与文案关键字归 181012，DA 按 core 模板识别 |
 | E13 | CLOSED 空窗口；模型调用 `write_file` 写工作区外路径被 DA 预检拒绝，随后给出最终回答 | M/T/Q → 任务 completed，样本+1、异常不变；拒绝确已发生（工具结果含 denied、目标文件未写） | SIT / `Feat112WindowAccountingTest` |
@@ -350,6 +350,20 @@ M2=<同上> SOURCE_REVISION=<载体构建来源> feat112/tools/run-feat112.sh ru
 PPT本轮不直接重写；将代码/报告证据链接回此表后，再更新D1/D2对应结论。旧长期记忆中的严格7字段白名单、所有依赖缺失、普通工具错误即业务失败等说法不能沿用。
 
 ## 8. 实现与运行登记
+
+### 8.0000 截至 2026-12-01（Linux 服务器全量实跑）
+
+载体 2026-12-01 重建：core `origin/develop@8bcec8c7a`（0.1.18）＋ agent-runtime-java `origin/develop@518e273a`（0.1.5；solution common 依赖其新增类，补构建）＋ solution `origin/common@2db2c1356`（revision 0.2.0），sha256 `8b18fbbe…`。测试仓 `b5db358`＋本次两处用例修正，testplan 取 docs main `f2fdbae8`。环境同 §8.0。
+
+85 个场景全部有判定：**84 PASS、1 FAIL**（逐场景判定 91 条）。11-26 的 A1、E4、E4-formats 三个 FAIL 均已转绿（§8.000 的本机结论在全量下成立），其余场景无退化。
+
+| 结论 | 场景 | 说明 |
+|---|---|---|
+| FAIL / conditional_not_triggered | E3 | 前置已能构造：部署加场景 actrule `business_failure: allow` 后权限放行，`DaBusinessOutcomeRail` 生效；但流式执行下业务失败终态丢失——`POST /api/agents/run` 返回 200 `status=completed`、`output=""`，任务记录 `completed`、无 error，门按 `probe_recovery` 健康关门。原因：rail 以"无交互的 interrupt 信封"收口，内层 ReAct 不把该信封写进流，DeepAgent 流式模式只从内层流块取轮次结果，信封被丢弃。产品问题，待提 issue |
+
+测试侧修正两处（不计产品问题）：
+- E3：改为单独部署，加场景 actrule 放行 `business_failure`，对齐 testplan 前置"该工具无需用户确认的部署形态"。原先用出厂配置，探针停在待确认，只能判前置未成立。
+- J4：原先以"键缺席"启动并依赖旧的"键缺席即强开"，#1011 修复后门默认关，前置不成立；改为读随包交付配置（门由交付配置显式开启）。
 
 ### 8.000 2026-11-27～28 本机复测（修复合入后，Windows，不需要 Docker 的类）
 

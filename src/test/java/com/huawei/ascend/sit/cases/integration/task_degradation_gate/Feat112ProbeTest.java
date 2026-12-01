@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.huawei.ascend.sit.fixtures.task_degradation_gate.deploy.DeployedGateCase;
 import com.huawei.ascend.sit.fixtures.task_degradation_gate.deploy.DeploymentForm;
+import com.huawei.ascend.sit.fixtures.task_degradation_gate.deploy.GateDeployment;
 import com.huawei.ascend.sit.fixtures.task_degradation_gate.drive.DaEvidenceClient;
 import com.huawei.ascend.sit.fixtures.task_degradation_gate.drive.GateDriver;
 import com.huawei.ascend.sit.fixtures.task_degradation_gate.judge.Expect;
@@ -111,11 +112,21 @@ class Feat112ProbeTest extends DeployedGateCase {
         }
     }
 
+    /**
+     * Testplan E3 precondition: a deployment in which {@code business_failure} runs without user confirmation. The
+     * factory actrule leaves the tool under {@code defaults "*": ask}, so with the delivered rules the probe parks on a
+     * confirmation (that path is E6). The deployment therefore adds a scenario actrule naming the tool as {@code allow};
+     * the framework asset does not list it, so the overlay entry is the one that applies.
+     */
     @Test
     @Covers(value = "FEAT-112-E3", layer = PUBLIC_SURFACE)
     @DisplayName("[FEAT-112-E3] 半开探针以预期业务失败结束可证明健康并关门")
     void businessFailureProbeCloses(Scenario s) throws Exception {
-        try (var d = deployment().driver(s)) {
+        String overlay = "enabled: true\ntools:\n  business_failure: allow\n";
+        DeploymentForm form = DeploymentForm.standard().named("e3").withScenarioActrule(overlay);
+        s.precondition("deployment lets business_failure run without confirmation (scenario actrule overlay)", true,
+                EvidenceSource.PROCESS, "scenarios/feat112/governance/actrule.yaml: " + overlay.replace('\n', ' ').trim());
+        try (var deployment = GateDeployment.start(form); var d = deployment.driver(s)) {
             halfOpenWithFreeSlot(s, d);
             String marker = "feat112-business-outcome-" + UUID.randomUUID();
             d.tool("business_failure", Map.of("output", marker));

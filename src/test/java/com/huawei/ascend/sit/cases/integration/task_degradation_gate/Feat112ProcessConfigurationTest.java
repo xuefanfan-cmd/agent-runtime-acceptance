@@ -226,7 +226,9 @@ class Feat112ProcessConfigurationTest {
         var artifacts = carrier(s);
         int port = freePort();
         try (var source = new SustainedModelStream(2048, 1024)) {
-            Properties config = IsolatedDefaultProcess.deliveredWithoutGateKeys(source.baseUrl());
+            // Delivered configuration (packaged engine config read, gate on through its explicit enabled: true). With
+            // the enabled key absent the gate stays off (agent-solution#1011), so J4 no longer launches key-absent.
+            Properties config = IsolatedDefaultProcess.packagedOverlay(source.baseUrl());
             config.setProperty("openjiuwen.service.degradation-gate.window", "10m");
             // The live subscriber queue holds max-events-per-task events (default 5000); a small bound makes the
             // slow socket actually overflow it within the observation instead of merely buffering.
@@ -236,7 +238,7 @@ class Feat112ProcessConfigurationTest {
             // can fall behind on. The answer gate itself stays on.
             config.setProperty("deepanalyze.answer-gate.stream-buffering-enabled", "false");
             config.setProperty("logging.level.com.openjiuwen.da.compat.DaCompatController", "DEBUG");
-            try (var process = IsolatedDefaultProcess.launch(artifacts.jar(), config, port)) {
+            try (var process = IsolatedDefaultProcess.launchPackaged(artifacts.jar(), config, port)) {
                 var client = awaitDiagnostic(s, process, port, IsolatedDefaultProcess.secret(config), "FEAT-112-J4");
                 var beforeResponse = client.get("/v1/health/detail");
                 var before = beforeResponse.json().path("degradationGate");

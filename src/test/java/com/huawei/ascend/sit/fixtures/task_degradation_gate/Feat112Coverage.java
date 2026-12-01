@@ -27,7 +27,7 @@ public final class Feat112Coverage {
 
     /** Covered scenarios whose tests carry only part of the requirement; the remainder is a registered gap. */
     public static final Map<String, String> PARTIAL = Map.of(
-            "FEAT-112-E3", "出厂配置下 business_failure 落入默认 ask，探针先停在待确认；差距已在 DA L2 §1.4 登记，修复（业务失败转换先于权限确认）在 openJiuwen/agent-solution!1131，未合入",
+            "FEAT-112-E3", "前置以场景 actrule 放行 business_failure 构造；流式执行下业务失败终态丢失（内层 interrupt 信封未写进流、DeepAgent 只从流块取轮次结果），任务以 completed 结束，激活不成立",
             "FEAT-112-E7", "取消请求到达瞬间的窗口在一次同步调用内，对外与日志均不可观测（经开发核查接受关闭：落定语义=控制面终态事实链，E7 按调用级粒度验证，不另提 Issue）",
             "FEAT-112-I1", "启动记录的正式载体待 DA L2 明确；监控保留原故障告警属部署验收，不在本场景");
 

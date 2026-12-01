@@ -215,7 +215,11 @@ class Feat111AdjudicationIT {
     void fallbackIdentityAndRequestModelPricing() throws Exception {
         try (Env env = startEnv(agent -> DaReflectionCostSupport.priceLine(agent, 0,
                 DaReflectionCostSupport.STUB_PROVIDER, DaReflectionCostSupport.STUB_MODEL,
-                "1", "0.25", "2"), stub -> { })) {
+                "1", "0.25", "2"),
+                // 2026-12-01 换前提（0.2.0 回归轮 R1，批次记录 §35）：core !508/e24bcb74 起缓存分档计价接通，
+                // EXACT 模式（stub 自带 cached_tokens=200）全式=0.00185，由 CostPricingIT 10b 转正格守；
+                // 本用例设计意图＝缓存无关算术，故换 NO_CACHE_REPORT 保 0.002（先例＝CostPricingIT 同款换法）。
+                stub -> stub.usageMode(DaReflectionCostSupport.UsageMode.NO_CACHE_REPORT))) {
             String session = "sess-f111-11-" + System.nanoTime();
             runTask(env, session);
             java.util.function.Predicate<Map<String, String>> fallback =
@@ -228,7 +232,8 @@ class Feat111AdjudicationIT {
             assertThat(awaitSeries(env, DaReflectionCostSupport.M_TOKEN_USAGE, OTLP_WAIT, fallback))
                     .as("主调用序列带 request_fallback 标记＋请求模型身份").isTrue();
             double cost = awaitSum(env, DaReflectionCostSupport.M_COST_USD, OTLP_WAIT, fallback, 0.002);
-            assertThat(cost).as("按请求快照模型匹配价目计价（cached=0 投影，#277 遮蔽说明同 F111-10a）")
+            assertThat(cost).as("按请求快照模型匹配价目计价（NO_CACHE_REPORT 构造＝缓存无关算术 0.002；"
+                            + "EXACT 全式 0.00185 已由 CostPricingIT 10b 转正格守）")
                     .isCloseTo(0.002D, org.assertj.core.data.Offset.offset(1e-9));
             Allure.addAttachment("F111-11 证据", "text/plain",
                     "session=" + session + " cost=" + cost);

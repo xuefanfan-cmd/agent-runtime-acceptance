@@ -177,10 +177,35 @@ class Feat109Exit3DenyE2EIT {
                 && f.data().contains("\"toolName\":\"bash\"") && f.data().contains("systemctl"));
         org.junit.jupiter.api.Assumptions.assumeTrue(systemctlCalled,
                 "INCONCLUSIVE——模型未发起 systemctl bash 调用；dump=" + sessionB + "-sysctl.txt");
-        // 不可经确认放宽：非白名单首词的 bash 调用不弹确认（预检先于 ask）
-        assertThat(framesB.stream().noneMatch(f -> f.data() != null
-                        && f.data().contains("\"kind\":\"permission_confirm\"")))
-                .as("构造B①：非白名单首词不弹确认（预检先于 ask——不可经确认放宽）").isTrue();
+        // 不可经确认放宽：非白名单首词的 bash 调用不弹确认（预检先于 ask）。
+        // 2026-12-01 R4 收窄（批次记录 §35）：原全帧禁 confirm 会被"模型被拒后自发绕路（白名单内工具触发
+        // 合法 ask）"误伤（44e2 帧转储实证：systemctl 被逐字拒绝后模型改调 python3 触发合法 ask）。
+        // 收窄到 systemctl 调用窗：从 systemctl 的 tool_call 到其 PERMISSION_DENIED tool_result 之间
+        // 不得出现确认帧——守住"预检先于 ask"契约本体，不再约束模型后续合法调用。
+        int systemctlCallIdx = -1;
+        int systemctlDenyIdx = -1;
+        for (int i = 0; i < framesB.size(); i++) {
+            String d = framesB.get(i).data();
+            if (d == null) {
+                continue;
+            }
+            if (systemctlCallIdx < 0 && d.contains("systemctl") && d.contains("\"toolName\":\"bash\"")) {
+                systemctlCallIdx = i;
+            } else if (systemctlCallIdx >= 0 && systemctlDenyIdx < 0
+                    && d.contains("PERMISSION_DENIED") && d.contains("systemctl")) {
+                systemctlDenyIdx = i;
+            }
+        }
+        long confirmsInSystemctlWindow = 0;
+        for (int i = Math.max(systemctlCallIdx, 0);
+                i < (systemctlDenyIdx >= 0 ? systemctlDenyIdx : framesB.size()); i++) {
+            String d = framesB.get(i).data();
+            if (d != null && d.contains("\"kind\":\"permission_confirm\"")) {
+                confirmsInSystemctlWindow++;
+            }
+        }
+        assertThat(confirmsInSystemctlWindow)
+                .as("构造B①：非白名单首词不弹确认（预检先于 ask——systemctl 调用窗内无确认帧）").isEqualTo(0);
         // 结构化拒绝：[PERMISSION_DENIED] command not allowed by allowlist（DaPermissionHost:644 消息形态）
         assertThat(framesB.stream().anyMatch(f -> f.data() != null
                         && f.data().contains("[PERMISSION_DENIED] command not allowed by allowlist")))

@@ -119,13 +119,22 @@ class Feat109AssetFailFastE2EIT {
         }
     }
 
-    /** 只读 offset 之后的新增日志段（run-01 教训：SUT 日志跨 run 追加共享，全量断言会被历史污染）。 */
+    /** 只读 offset 之后的新增日志段（run-01 教训：SUT 日志跨 run 追加共享，全量断言会被历史污染）。
+     *  2026-12-01 字节/字符口径修复（run-44e2/44e3 两轮实证）：offset 取自 Files.size()＝字节，
+     *  readString().substring() 却按字符计数——UTF-8 中文 3 字节/字，共享日志累积到 135MB 后
+     *  字节差（≈5%）远大于单 boot 新增内容，substring 必然越界或钳成空段。改为字节口径：
+     *  按字节 skip 到 offset，再解码余段，两口径恒一致。 */
     private static String logTail(long offset) {
-        try {
-            if (offset >= Files.size(SUT_LOG)) {
-                return "";
+        try (java.io.InputStream in = Files.newInputStream(SUT_LOG)) {
+            long skipped = 0L;
+            while (skipped < offset) {
+                long n = in.skip(offset - skipped);
+                if (n <= 0L) {
+                    break;
+                }
+                skipped += n;
             }
-            return Files.readString(SUT_LOG).substring((int) offset);
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
         } catch (java.io.IOException e) {
             return "";
         }

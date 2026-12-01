@@ -93,6 +93,39 @@ class Feat111TeamAttributionIT {
                     st.execute(sql);
                 }
             }
+            // 0.2.0 装置适配（批次记录 §35 R2，2026-12-01 两轮修正后终版）：官方 PG 模式 plugins 表形状
+            // ＝ v0.2.0 deploy/postgres/init-deepanalyze.sql（id/name/version/enabled/config/created_at，
+            // PK id＋UNIQUE name）。本仓 baseline（da-dataplane-baseline.sql:379）的旧形状 plugins 无
+            // version/config 列 ⇒ 0.2.0 DaPluginController 启动 SELECT id,version,enabled 报
+            // column "version" does not exist（44b2 实证根因行）。此块幂等：建缺表＋补缺列＋补缺约束，
+            // 兼容"表已在（baseline 形状）"与"表不在"两种世界。
+            try (Statement st = conn.createStatement()) {
+                st.execute("CREATE TABLE IF NOT EXISTS public.plugins (\n"
+                        + "    id text NOT NULL,\n"
+                        + "    name text NOT NULL,\n"
+                        + "    version text DEFAULT '0.0.1'::text,\n"
+                        + "    enabled boolean DEFAULT true,\n"
+                        + "    config jsonb,\n"
+                        + "    created_at timestamp with time zone DEFAULT now() NOT NULL\n"
+                        + ")");
+                st.execute("ALTER TABLE public.plugins ADD COLUMN IF NOT EXISTS version text DEFAULT '0.0.1'::text");
+                st.execute("ALTER TABLE public.plugins ADD COLUMN IF NOT EXISTS config jsonb");
+                try {
+                    st.execute("ALTER TABLE ONLY public.plugins ADD CONSTRAINT plugins_pkey PRIMARY KEY (id)");
+                } catch (java.sql.SQLException duplicate) {
+                    // 42710=同名约束已存在；42P16=表已有主键（baseline 内联 PK 的约束名同为 plugins_pkey，44g 实证）
+                    if (!"42710".equals(duplicate.getSQLState()) && !"42P16".equals(duplicate.getSQLState())) {
+                        throw duplicate;
+                    }
+                }
+                try {
+                    st.execute("ALTER TABLE ONLY public.plugins ADD CONSTRAINT plugins_name_key UNIQUE (name)");
+                } catch (java.sql.SQLException duplicate) {
+                    if (!"42710".equals(duplicate.getSQLState())) {
+                        throw duplicate;
+                    }
+                }
+            }
         }
         SutStack stack = DaReflectionCostSupport.baseStack(config, agent -> {
             DaReflectionCostSupport.bindStubModel(agent, stub);

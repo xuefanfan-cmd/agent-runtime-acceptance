@@ -215,7 +215,9 @@ class Feat111MetricsBoundsIT {
                     DaReflectionCostSupport.STUB_MODEL, "1", "0.25", "2");
             agent.env("OTEL_TRACES_SAMPLER", "always_off");
             agent.property("deepanalyze.cost.currency", "EUR");
-        }, stub -> { })) {
+            // 2026-12-01 换前提（0.2.0 回归轮 R1，批次记录 §35）：EXACT 全式 0.00185 由 CostPricingIT 10b 守，
+            // 本用例＝缓存无关算术，换 NO_CACHE_REPORT 保 0.002（先例＝CostPricingIT 同款换法）。
+        }, stub -> stub.usageMode(DaReflectionCostSupport.UsageMode.NO_CACHE_REPORT))) {
             String session = "sess-f111-15a-" + System.nanoTime();
             runTask(env, session);
             java.util.function.Predicate<Map<String, String>> priced =
@@ -223,8 +225,8 @@ class Feat111MetricsBoundsIT {
             assertThat(awaitSeries(env, DaReflectionCostSupport.M_COST_USD, OTLP_WAIT, priced))
                     .as("采样关闭+currency=EUR 下成本指标仍完整").isTrue();
             assertThat(env.otlp().maxSum(DaReflectionCostSupport.M_COST_USD, priced))
-                    .as("按价目正常计价（currency 不参与计算 DV-111-08；cached=0 投影 0.002，"
-                            + "#277 遮蔽说明同 F111-10a）")
+                    .as("按价目正常计价（currency 不参与计算 DV-111-08；NO_CACHE_REPORT 构造＝"
+                            + "缓存无关算术 0.002，EXACT 全式 0.00185 见 CostPricingIT 10b 转正格）")
                     .isCloseTo(0.002D, org.assertj.core.data.Offset.offset(1e-9));
             Allure.addAttachment("F111-15a 证据", "text/plain",
                     "session=" + session + " cost=" + env.otlp().maxSum(

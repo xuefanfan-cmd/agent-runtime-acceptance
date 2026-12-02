@@ -70,6 +70,9 @@ class Feat109SubExecutorHooksE2EIT {
     private static HttpClient http;
     private static String base;
     private static Path workspaceRoot;
+    /** 场景治理注入基目录（SUT 工作目录＝检出根，循 Feat109Exit3DenyE2EIT 先例）。 */
+    private static final Path BASEDIR = Path.of(
+            System.getProperty("basedir", System.getProperty("user.dir")));
 
     @BeforeAll
     static void setUp() throws Exception {
@@ -827,46 +830,63 @@ class Feat109SubExecutorHooksE2EIT {
         String node = nodeExecutablePath();
         DaReflectionCostSupport.ModelStubServer stub = new DaReflectionCostSupport.ModelStubServer();
         Path ws = Files.createTempDirectory("f109plug-ws");
-        try (SutStack stack = SutStack.builder(TestConfig.load())
-                .streaming(true)
-                .agent(DaReflectionCostSupport.AGENT, agent -> {
-                    DaReflectionCostSupport.bindModelEnvironment(agent);
-                    agent.serviceBinding("redis", "REDIS_HOST", "{{host}}")
-                            .serviceBinding("redis", "REDIS_PORT", "{{port}}");
-                    DaReflectionCostSupport.bindStubModel(agent, stub);
-                    agent.property("deepanalyze.workspace.root", ws.toAbsolutePath().toString());
-                    agent.property("deepanalyze.plugins.root", fixture.toAbsolutePath().toString());
-                    agent.property("deepanalyze.plugins.runtime-executable", node);
-                    agent.property("deepanalyze.subagents.enabled", "true");
-                    agent.property("deepanalyze.task-loop.planning-enabled", "false");
-                }).start()) {
-            String base = stack.client(DaReflectionCostSupport.AGENT).getBaseUrl();
-            HttpClient http = DaCompatGuardrailSupport.newHttpClient();
-            startSutStackDumper(session);
-            List<SseFrame> frames = runPluginTask(session, marker, pluginHooks(), stub, base);
-            boolean subSpawned = stub.requests().stream().anyMatch(r -> r.body() != null
-                    && r.body().contains(marker));
-            org.junit.jupiter.api.Assumptions.assumeTrue(subSpawned,
-                    "INCONCLUSIVE——task_tool 派遣未到达子 Agent 模型（构造受限非产品断言）");
-            long pre = frames.stream().filter(f -> f.data() != null
-                    && f.data().contains("\"hookId\":\"plug-pre\"")).count();
-            long post = frames.stream().filter(f -> f.data() != null
-                    && f.data().contains("\"hookId\":\"plug-post\"")).count();
-            long postFail = frames.stream().filter(f -> f.data() != null
-                    && f.data().contains("\"hookId\":\"plug-postfail\"")).count();
-            assertThat(pre).as("PreToolUse hook_result 到达（插件 echo 工具前置触发）").isGreaterThanOrEqualTo(1);
-            assertThat(post).as("PostToolUse hook_result 到达（插件成功面）").isGreaterThanOrEqualTo(1);
-            assertThat(postFail).as("PostToolUseFailure hook_result 到达（插件失败面）").isGreaterThanOrEqualTo(1);
-            boolean attributed = frames.stream().anyMatch(f -> f.data() != null
-                    && f.data().contains("\"hookId\":\"plug-postfail\"")
-                    && f.field("taskId") != null && !f.field("taskId").isBlank());
-            assertThat(attributed).as("失败面 hook_result 带 taskId（父任务可溯）").isTrue();
-            assertThat(frames.stream().anyMatch(f -> "done".equals(f.event())
-                    && f.data() != null && f.data().contains("\"status\":\"completed\"")))
-                    .as("插件工具失败不拖垮会话（任务 completed）").isTrue();
-            Allure.addAttachment("F109-23 插件型证据", "text/plain",
-                    "stub 三步序列 task_tool→plugin_echo→plugin_echo_fail；pre/post/postfail 逐型到达＋taskId 可溯；"
-                            + "dump=target/f109-dump/" + session + ".txt");
+        // 2026-12-02 通行证注入（批次记录 §35-C）：本格首跑撞 fail-closed 确认面——未列名工具默认
+        // ask（三代制品一致的产品文档化行为）。本用例验证目标是钩子矩阵而非权限面，故为两个插件
+        // 工具显式注入 allow，形态循 Feat109Exit3DenyE2EIT 场景治理先例；即建即删，不跨用例残留。
+        Path allowScenario = BASEDIR.resolve("scenarios/f109plug-allow/governance");
+        try {
+            Files.createDirectories(allowScenario);
+            Files.writeString(allowScenario.resolve("actrule.yaml"),
+                    "enabled: true\ntools:\n  plugin_echo: allow\n  plugin_echo_fail: allow\n");
+            try (SutStack stack = SutStack.builder(TestConfig.load())
+                    .streaming(true)
+                    .agent(DaReflectionCostSupport.AGENT, agent -> {
+                        DaReflectionCostSupport.bindModelEnvironment(agent);
+                        agent.serviceBinding("redis", "REDIS_HOST", "{{host}}")
+                                .serviceBinding("redis", "REDIS_PORT", "{{port}}");
+                        DaReflectionCostSupport.bindStubModel(agent, stub);
+                        agent.property("deepanalyze.workspace.root", ws.toAbsolutePath().toString());
+                        agent.property("deepanalyze.plugins.root", fixture.toAbsolutePath().toString());
+                        agent.property("deepanalyze.plugins.runtime-executable", node);
+                        agent.property("deepanalyze.subagents.enabled", "true");
+                        agent.property("deepanalyze.task-loop.planning-enabled", "false");
+                    }).start()) {
+                String base = stack.client(DaReflectionCostSupport.AGENT).getBaseUrl();
+                HttpClient http = DaCompatGuardrailSupport.newHttpClient();
+                startSutStackDumper(session);
+                List<SseFrame> frames = runPluginTask(session, marker, pluginHooks(), stub, base);
+                boolean subSpawned = stub.requests().stream().anyMatch(r -> r.body() != null
+                        && r.body().contains(marker));
+                org.junit.jupiter.api.Assumptions.assumeTrue(subSpawned,
+                        "INCONCLUSIVE——task_tool 派遣未到达子 Agent 模型（构造受限非产品断言）");
+                long pre = frames.stream().filter(f -> f.data() != null
+                        && f.data().contains("\"hookId\":\"plug-pre\"")).count();
+                long post = frames.stream().filter(f -> f.data() != null
+                        && f.data().contains("\"hookId\":\"plug-post\"")).count();
+                long postFail = frames.stream().filter(f -> f.data() != null
+                        && f.data().contains("\"hookId\":\"plug-postfail\"")).count();
+                assertThat(pre).as("PreToolUse hook_result 到达（插件 echo 工具前置触发）").isGreaterThanOrEqualTo(1);
+                assertThat(post).as("PostToolUse hook_result 到达（插件成功面）").isGreaterThanOrEqualTo(1);
+                assertThat(postFail).as("PostToolUseFailure hook_result 到达（插件失败面）").isGreaterThanOrEqualTo(1);
+                boolean attributed = frames.stream().anyMatch(f -> f.data() != null
+                        && f.data().contains("\"hookId\":\"plug-postfail\"")
+                        && f.field("taskId") != null && !f.field("taskId").isBlank());
+                assertThat(attributed).as("失败面 hook_result 带 taskId（父任务可溯）").isTrue();
+                assertThat(frames.stream().anyMatch(f -> "done".equals(f.event())
+                        && f.data() != null && f.data().contains("\"status\":\"completed\"")))
+                        .as("插件工具失败不拖垮会话（任务 completed）").isTrue();
+                Allure.addAttachment("F109-23 插件型证据", "text/plain",
+                        "stub 三步序列 task_tool→plugin_echo→plugin_echo_fail；pre/post/postfail 逐型到达＋taskId 可溯；"
+                                + "allow 注入=scenarios/f109plug-allow；dump=target/f109-dump/" + session + ".txt");
+            }
+        } finally {
+            try (java.util.stream.Stream<Path> walk = Files.walk(BASEDIR.resolve("scenarios/f109plug-allow"))) {
+                for (Path p : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.delete(p);
+                }
+            } catch (java.io.IOException ignoredCleanup) {
+                // 即建即删失败不掩盖主结果
+            }
         }
     }
 

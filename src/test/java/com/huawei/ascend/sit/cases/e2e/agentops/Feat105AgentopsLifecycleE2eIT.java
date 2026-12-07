@@ -35,17 +35,17 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * FEAT-105 e2e 批：生命周期注入（P10–P14）。fail-safe 类（failsafe 跑）。
+ * FEAT-105 e2e 批：生命周期注入（FEAT-105-P10–FEAT-105-P14）。fail-safe 类（failsafe 跑）。
  *
  * <p>SUT = agent-ops（API+Worker 双进程），由批次部署脚本预起并受本类经脚本控制：
- * BeforeAll 带超时覆盖层整栈重启（OPTIMIZATION_JOB_TIMEOUT_SECONDS=60，P14 用），
- * AfterAll 移除覆盖层恢复常规配置。Worker 中断用 pkill 注入（P13），重试用 API（P12）。</p>
+ * BeforeAll 带超时覆盖层整栈重启（OPTIMIZATION_JOB_TIMEOUT_SECONDS=60，FEAT-105-P14 用），
+ * AfterAll 移除覆盖层恢复常规配置。Worker 中断用 pkill 注入（FEAT-105-P13），重试用 API（FEAT-105-P12）。</p>
  *
- * <p>覆盖场景（细档 ID）：105-P13 Worker 失联→interrupted（不自动重跑）；105-P12 interrupted
- * 人工重试→关联新任务到终态、原任务不覆盖；105-P14 超时→failed（超时原因+检查点保留）；
- * 105-P11 running 取消→cancelling→cancelled（迟到结果不覆盖）；105-P10 API 重启后任务/材料可查。</p>
+ * <p>覆盖场景（细档 ID）：FEAT-105-P13 Worker 失联→interrupted（不自动重跑）；FEAT-105-P12 interrupted
+ * 人工重试→关联新任务到终态、原任务不覆盖；FEAT-105-P14 超时→failed（超时原因+检查点保留）；
+ * FEAT-105-P11 running 取消→cancelling→cancelled（迟到结果不覆盖）；FEAT-105-P10 API 重启后任务/材料可查。</p>
  *
- * <p>Oracle：FEAT-105 §5.1.6/§5.1.7；Prompt L2 §3.4 竞态表/§3.5 租约清退；细档 P10–P14。</p>
+ * <p>Oracle：FEAT-105 §5.1.6/§5.1.7；Prompt L2 §3.4 竞态表/§3.5 租约清退；细档 FEAT-105-P10–FEAT-105-P14。</p>
  */
 @Tags({@Tag("e2e"), @Tag("agent-ops"), @Tag("feat-105")})
 @Feature("FEAT-105: Agent-ops e2e 批（生命周期注入）")
@@ -73,7 +73,7 @@ class Feat105AgentopsLifecycleE2eIT {
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
-    /** 本类产出的任务 id（P10 重启持久化断言用）。 */
+    /** 本类产出的任务 id（FEAT-105-P10 重启持久化断言用）。 */
     private final List<String> producedJobIds = new ArrayList<>();
 
     @BeforeAll
@@ -228,7 +228,7 @@ class Feat105AgentopsLifecycleE2eIT {
         return last;
     }
 
-    // ---------- 105-P13 Worker 失联 → interrupted ----------
+    // ---------- FEAT-105-P13 Worker 失联 → interrupted ----------
 
     /** 中断 fixture：running 中 kill Worker → 死亡期不自动恢复 → 重启后清退收敛 interrupted。 */
     private String interruptFixture(String tag) throws Exception {
@@ -256,20 +256,22 @@ class Feat105AgentopsLifecycleE2eIT {
         return jobId;
     }
 
+    @Tag("FEAT-105-P13")
     @Test
     @Order(1)
-    @Story("p13.interrupt: Worker 失联→死亡期不自动恢复→清退收敛 interrupted")
-    @DisplayName("P13: running 中 kill Worker → 恢复后 interrupted，且不自动重跑")
+    @Story("FEAT-105-P13.interrupt: Worker 失联→死亡期不自动恢复→清退收敛 interrupted")
+    @DisplayName("FEAT-105-P13: running 中 kill Worker → 恢复后 interrupted，且不自动重跑")
     void p13WorkerLossInterrupts() throws Exception {
         interruptFixture("p13");
     }
 
-    // ---------- 105-P12 人工重试：skill JOB_TIMEOUT 任务上验证 retry + checkpoint 续做 ----------
+    // ---------- FEAT-105-P12 人工重试：skill JOB_TIMEOUT 任务上验证 retry + checkpoint 续做 ----------
 
+    @Tag("FEAT-105-P12")
     @Test
     @Order(2)
-    @Story("p12.retry-checkpoint: failed 任务人工重试→关联新任务到终态，原任务不重开不覆盖")
-    @DisplayName("P12: skill JOB_TIMEOUT 任务 retry → 新任务复用检查点跑到终态；原任务保持 failed")
+    @Story("FEAT-105-P12.retry-checkpoint: failed 任务人工重试→关联新任务到终态，原任务不重开不覆盖")
+    @DisplayName("FEAT-105-P12: skill JOB_TIMEOUT 任务 retry → 新任务复用检查点跑到终态；原任务保持 failed")
     void p12RetryCheckpointResume() throws Exception {
         // fixture：e2e 第 4 轮产生的 skill JOB_TIMEOUT 任务（12 分组跑到 group_analysis 部分完成）
         HttpResponse<String> list = send("GET",
@@ -305,12 +307,13 @@ class Feat105AgentopsLifecycleE2eIT {
         assertTrue(newStages.path("items").size() > 0, "新任务应有阶段事实");
     }
 
-    // ---------- 105-P14 超时 → failed（超时原因+检查点保留） ----------
+    // ---------- FEAT-105-P14 超时 → failed（超时原因+检查点保留） ----------
 
+    @Tag("FEAT-105-P14")
     @Test
     @Order(4)
-    @Story("p14.timeout: 超任务时限→failed（JOB_TIMEOUT），检查点保留")
-    @DisplayName("P14: 60s 时限覆盖层下长任务 → failed(JOB_TIMEOUT)，阶段可查")
+    @Story("FEAT-105-P14.timeout: 超任务时限→failed（JOB_TIMEOUT），检查点保留")
+    @DisplayName("FEAT-105-P14: 60s 时限覆盖层下长任务 → failed(JOB_TIMEOUT)，阶段可查")
     void p14TimeoutFailsWithCheckpoint() throws Exception {
         // 自包含：写覆盖层 → 整栈重启 → 提交长任务 → 断言 failed(JOB_TIMEOUT) → 恢复
         java.nio.file.Path.of(java.nio.file.Path.of(DEPLOY_SCRIPT).getParent().toString(),
@@ -342,12 +345,13 @@ class Feat105AgentopsLifecycleE2eIT {
         }
     }
 
-    // ---------- 105-P11 running 取消 → cancelling → cancelled ----------
+    // ---------- FEAT-105-P11 running 取消 → cancelling → cancelled ----------
 
+    @Tag("FEAT-105-P11")
     @Test
     @Order(3)
-    @Story("p11.running-cancel: running 取消经 cancelling 收敛 cancelled，迟到结果不覆盖")
-    @DisplayName("P11: running 中取消 → cancelled；重启后仍 cancelled（迟到结果不覆盖）")
+    @Story("FEAT-105-P11.running-cancel: running 取消经 cancelling 收敛 cancelled，迟到结果不覆盖")
+    @DisplayName("FEAT-105-P11: running 中取消 → cancelled；重启后仍 cancelled（迟到结果不覆盖）")
     void p11RunningCancelConvergence() throws Exception {
         JsonNode created = submitLongJob("p11");
         String jobId = created.get("job_id").asText();
@@ -365,12 +369,13 @@ class Feat105AgentopsLifecycleE2eIT {
         assertEquals("cancelled", getJob(jobId).path("status").asText(), "重启后终态不得被覆盖");
     }
 
-    // ---------- 105-P10 API 重启后持久化可查 ----------
+    // ---------- FEAT-105-P10 API 重启后持久化可查 ----------
 
+    @Tag("FEAT-105-P10")
     @Test
     @Order(5)
-    @Story("p10.restart-persistence: API 重启后任务/材料可查（任务持久化）")
-    @DisplayName("P10: 整栈重启后本类全部任务 id 仍可查且状态一致")
+    @Story("FEAT-105-P10.restart-persistence: API 重启后任务/材料可查（任务持久化）")
+    @DisplayName("FEAT-105-P10: 整栈重启后本类全部任务 id 仍可查且状态一致")
     void p10RestartPersistence() throws Exception {
         runDeploy("restart");
         assertTrue(healthz(), "重启后 API 应健康");

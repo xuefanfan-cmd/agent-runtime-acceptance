@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * FEAT-111 有界与资源边界端到端（F111-03/04/05，确定性执行体轨道）。
+ * FEAT-111 有界与资源边界端到端（FEAT-111-A03、FEAT-111-A04、FEAT-111-A05，确定性执行体轨道）。
  *
  * <p><b>判据（实现前已读源码固化）：</b></p>
  * <ul>
@@ -116,11 +116,12 @@ class Feat111ReflectionBoundedE2EIT {
         return List.copyOf(found);
     }
 
-    /* ==================== F111-03 至多一次 ==================== */
+    /* ==================== FEAT-111-A03 至多一次 ==================== */
 
+    @Tag("FEAT-111-A03")
     @Test
-    @Story("F111-03: 反思写面失败 → 恰一次 provider 请求、不重试不递归、唯一 failed 记录")
-    @DisplayName("F111-03: 至多一次（写面失败构造）")
+    @Story("FEAT-111-A03: 反思写面失败 → 恰一次 provider 请求、不重试不递归、唯一 failed 记录")
+    @DisplayName("FEAT-111-A03: 至多一次（写面失败构造）")
     void atMostOnceWithMemoryFailure() throws Exception {
         try (Env env = startEnv(agent -> DaReflectionCostSupport.gatesOpen(agent), stub -> {
         })) {
@@ -134,18 +135,19 @@ class Feat111ReflectionBoundedE2EIT {
             assertThat(records.get(0).memoryId()).as("无 memoryId").isNull();
             assertThat(env.stub().reflectionCalls()).as("恰一次 provider 请求（≤1）").isEqualTo(1);
             assertThat(env.memory().writeCount()).as("写面恰一次尝试，无重试").isEqualTo(1);
-            Allure.addAttachment("F111-03 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A03 证据", "text/plain",
                     "session=" + session + " record=" + records.get(0)
                             + " reflectionCalls=" + env.stub().reflectionCalls()
                             + " memoryWrites=" + env.memory().writeCount());
         }
     }
 
-    /* ==================== F111-04 有界与隔离 ==================== */
+    /* ==================== FEAT-111-A04 有界与隔离 ==================== */
 
+    @Tag("FEAT-111-A04")
     @Test
-    @Story("F111-04: 反思调用挂起 → deadline 释放留唯一 timeout 记录，主任务终态不受影响")
-    @DisplayName("F111-04: 反思挂起 timeout 释放")
+    @Story("FEAT-111-A04: 反思调用挂起 → deadline 释放留唯一 timeout 记录，主任务终态不受影响")
+    @DisplayName("FEAT-111-A04: 反思挂起 timeout 释放")
     void reflectionTimeoutReleases() throws Exception {
         try (Env env = startEnv(agent -> {
             DaReflectionCostSupport.gatesOpen(agent);
@@ -169,16 +171,17 @@ class Feat111ReflectionBoundedE2EIT {
                     "/api/agents/tasks/" + session, Duration.ofSeconds(30),
                     Map.of("X-Da-Session-Id", session));
             assertThat(tasks.body()).as("主任务终态保持 failed 不被拖垮").contains("\"status\":\"failed\"");
-            Allure.addAttachment("F111-04 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A04 证据", "text/plain",
                     "session=" + session + " record=" + records.get(0));
         }
     }
 
-    /* ==================== F111-05 资源边界 ==================== */
+    /* ==================== FEAT-111-A05 资源边界 ==================== */
 
+    @Tag("FEAT-111-A05")
     @Test
-    @Story("F111-05: 并发超队列 → 主任务全部正常收尾＋唯一 dropped(queue_full)")
-    @DisplayName("F111-05a: 队列满 dropped")
+    @Story("FEAT-111-A05: 并发超队列 → 主任务全部正常收尾＋唯一 dropped(queue_full)")
+    @DisplayName("FEAT-111-A05: 队列满 dropped")
     void queueFullDropsWithUniqueRecord() throws Exception {
         try (Env env = startEnv(agent -> {
             DaReflectionCostSupport.gatesOpen(agent);
@@ -227,7 +230,7 @@ class Feat111ReflectionBoundedE2EIT {
                         .as("主任务收尾形态: " + session)
                         .isIn("succeeded", "dropped");
             }
-            Allure.addAttachment("F111-05a 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A05 证据", "text/plain",
                     "sessions=" + sessions.size()
                             + " records=" + sessions.stream()
                             .flatMap(s -> DaReflectionCostSupport.recordsForSession(s).stream()
@@ -236,9 +239,10 @@ class Feat111ReflectionBoundedE2EIT {
         }
     }
 
+    @Tag("FEAT-111-A05")
     @Test
-    @Story("F111-05: enabled=false → 唯一 disabled(reflection_disabled) 零 IO")
-    @DisplayName("F111-05b: 总开关关闭零 IO")
+    @Story("FEAT-111-A05: enabled=false → 唯一 disabled(reflection_disabled) 零 IO")
+    @DisplayName("FEAT-111-A05: 总开关关闭零 IO")
     void disabledSwitchMeansZeroIO() throws Exception {
         try (Env env = startEnv(agent -> DaReflectionCostSupport.gates(agent, false, true, true),
                 stub -> DaReflectionCostSupport.credentialFailure(stub))) {
@@ -251,14 +255,15 @@ class Feat111ReflectionBoundedE2EIT {
                     .isEqualTo("reflection_disabled");
             assertThat(env.stub().reflectionCalls()).as("零反思 provider 请求").isZero();
             assertThat(env.memory().writeCount()).as("零记忆写入").isZero();
-            Allure.addAttachment("F111-05b 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A05 证据", "text/plain",
                     "session=" + session + " record=" + records.get(0));
         }
     }
 
+    @Tag("FEAT-111-A05")
     @Test
-    @Story("F111-05: 诊断输入超 max-diagnostic-input-chars → 不发请求不写记忆唯一 failed")
-    @DisplayName("F111-05c: 输入超限 failed")
+    @Story("FEAT-111-A05: 诊断输入超 max-diagnostic-input-chars → 不发请求不写记忆唯一 failed")
+    @DisplayName("FEAT-111-A05: 输入超限 failed")
     void oversizedInputFails() throws Exception {
         try (Env env = startEnv(agent -> {
             DaReflectionCostSupport.gatesOpen(agent);
@@ -272,14 +277,15 @@ class Feat111ReflectionBoundedE2EIT {
             assertThat(records.get(0).reason()).as("reason=input_too_long").isEqualTo("input_too_long");
             assertThat(env.stub().reflectionCalls()).as("不发 provider 请求").isZero();
             assertThat(env.memory().writeCount()).as("不写记忆").isZero();
-            Allure.addAttachment("F111-05c 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A05 证据", "text/plain",
                     "session=" + session + " record=" + records.get(0));
         }
     }
 
+    @Tag("FEAT-111-A05")
     @Test
-    @Story("F111-05: 模型输出不受控（自由文本）→ 唯一 failed(lesson_uncontrolled)")
-    @DisplayName("F111-05d: 输出不受控 failed")
+    @Story("FEAT-111-A05: 模型输出不受控（自由文本）→ 唯一 failed(lesson_uncontrolled)")
+    @DisplayName("FEAT-111-A05: 输出不受控 failed")
     void uncontrolledOutputFails() throws Exception {
         try (Env env = startEnv(agent -> DaReflectionCostSupport.gatesOpen(agent),
                 stub -> {
@@ -293,14 +299,15 @@ class Feat111ReflectionBoundedE2EIT {
             assertThat(records.get(0).reason()).as("reason=lesson_uncontrolled")
                     .isEqualTo("lesson_uncontrolled");
             assertThat(env.memory().writeCount()).as("模型原文不作回退写入记忆").isZero();
-            Allure.addAttachment("F111-05d 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A05 证据", "text/plain",
                     "session=" + session + " record=" + records.get(0));
         }
     }
 
+    @Tag("FEAT-111-A20")
     @Test
-    @Story("F111-20: INPUT_REJECTED（181012 链）正向触发反思")
-    @DisplayName("F111-20: INPUT_REJECTED 触发")
+    @Story("FEAT-111-A20: INPUT_REJECTED（181012 链）正向触发反思")
+    @DisplayName("FEAT-111-A20: INPUT_REJECTED 触发")
     void inputRejectedTriggersReflection() throws Exception {
         try (Env env = startEnv(agent -> DaReflectionCostSupport.gatesOpen(agent), stub -> {
             // 主调用回 HTTP 400 + context_length_exceeded 关键字 → core 规则分类
@@ -315,15 +322,16 @@ class Feat111ReflectionBoundedE2EIT {
             assertThat(records).as("INPUT_REJECTED 触发反思：唯一处置记录").hasSize(1);
             assertThat(records.get(0).outcome()).as("反思链走通（stub 正常回码）").isEqualTo("succeeded");
             assertThat(env.stub().reflectionCalls()).as("恰一次反思 provider 请求").isEqualTo(1);
-            Allure.addAttachment("F111-20 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A20 证据", "text/plain",
                     "session=" + session + " record=" + records.get(0)
                             + " reflectionCalls=" + env.stub().reflectionCalls());
         }
     }
 
+    @Tag("FEAT-111-A05")
     @Test
-    @Story("F111-05: 非法配置启动失败并指出键名")
-    @DisplayName("F111-05e: 非法配置启动失败")
+    @Story("FEAT-111-A05: 非法配置启动失败并指出键名")
+    @DisplayName("FEAT-111-A05: 非法配置启动失败")
     void invalidConfigFailsStartup() {
         IllegalStateException failure = assertThrows(IllegalStateException.class,
                 () -> startEnv(agent -> {
@@ -337,9 +345,10 @@ class Feat111ReflectionBoundedE2EIT {
                 .as("SUT 启动日志回显键名与原因").isTrue();
     }
 
+    @Tag("FEAT-111-A19")
     @Test
-    @Story("F111-19: 进程退出前未完成的反思允许丢弃——重启后无补跑、无跨重启 exactly-once")
-    @DisplayName("F111-19: 重启后无补跑")
+    @Story("FEAT-111-A19: 进程退出前未完成的反思允许丢弃——重启后无补跑、无跨重启 exactly-once")
+    @DisplayName("FEAT-111-A19: 重启后无补跑")
     void restartDoesNotBackfillReflection() throws Exception {
         Env env = startEnv(agent -> {
             DaReflectionCostSupport.gatesOpen(agent);
@@ -365,7 +374,7 @@ class Feat111ReflectionBoundedE2EIT {
                     "/api/agents/tasks/" + session, Duration.ofSeconds(30),
                     Map.of("X-Da-Session-Id", session));
             assertThat(tasks.statusCode()).as("重启后 SUT 可服务（同端口原位重启）").isEqualTo(200);
-            Allure.addAttachment("F111-19 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A19 证据", "text/plain",
                     "session=" + session + " reflectionCalls=" + env.stub().reflectionCalls()
                             + " post-restart records=0");
         }

@@ -22,7 +22,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-110 服务间认证门（F110-10 的 auth 负向格，DV-110-09 部署项；独立 SUT 实例）。
+ * FEAT-110 服务间认证门（FEAT-110-A10 的 auth 负向格，DV-110-09 部署项；独立 SUT 实例）。
  *
  * <p>判据（被测制品 0.1.3-feat109111-r2 = agent-solution common@76bcad137，
  * DaServiceAuthFilter:70-92）：deepanalyze.auth.enabled=true + engine-secret 必填
@@ -63,8 +63,9 @@ class Feat110AuthGateE2EIT {
         }
     }
 
+    @Tag("FEAT-110-A10")
     @Test
-    @Story("F110-10: auth.enabled=true 时无密钥/错密钥 401、对密钥放行（compat 面全守护）")
+    @Story("FEAT-110-A10: auth.enabled=true 时无密钥/错密钥 401、对密钥放行（compat 面全守护）")
     @DisplayName("F110-10auth: 服务间认证门")
     void authGateRejectsWithoutValidSecret() throws Exception {
         // 无密钥 → 401

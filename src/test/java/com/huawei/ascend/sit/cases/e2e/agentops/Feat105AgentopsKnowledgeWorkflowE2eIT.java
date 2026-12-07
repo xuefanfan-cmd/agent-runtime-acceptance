@@ -34,18 +34,18 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * FEAT-105 e2e 批：Knowledge 工作流深场景（B02/B04/B07/B11/B12，真实模型 + Qdrant + bge-m3）。
+ * FEAT-105 e2e 批：Knowledge 工作流深场景（FEAT-105-B02/FEAT-105-B04/FEAT-105-B07/FEAT-105-B11/FEAT-105-B12，真实模型 + Qdrant + bge-m3）。
  *
  * <p>SUT = agent-ops（批次部署脚本预起），知识库目标 = 本地 Qdrant 容器（sit-qdrant-feat105），
  * embedding = 本地 Ollama bge-m3（1024 维）。每条用例提交真实任务并等待终态（3-8 分钟/条）。</p>
  *
  * <p>覆盖场景（细档 ID）：</p>
  * <ul>
- *   <li>B02 正常闭环：target_recall=0 → target_met + 目标库零残留 + cleanup_status=complete；</li>
- *   <li>B04 target_recall 边界：0.99 → below_target（预算耗尽而非技术失败）；</li>
- *   <li>B07 临时清理精确性：Qdrant 独立查询验证临时记录全清理；</li>
- *   <li>B11 import action：显式导入→新 import_record_id 组→Qdrant 独立确认；</li>
- *   <li>B12 cleanup action：owner 条件精确删除→逐 ID 结果。</li>
+ *   <li>FEAT-105-B02 正常闭环：target_recall=0 → target_met + 目标库零残留 + cleanup_status=complete；</li>
+ *   <li>FEAT-105-B04 target_recall 边界：0.99 → below_target（预算耗尽而非技术失败）；</li>
+ *   <li>FEAT-105-B07 临时清理精确性：Qdrant 独立查询验证临时记录全清理；</li>
+ *   <li>FEAT-105-B11 import action：显式导入→新 import_record_id 组→Qdrant 独立确认；</li>
+ *   <li>FEAT-105-B12 cleanup action：owner 条件精确删除→逐 ID 结果。</li>
  * </ul>
  *
  * <p>Oracle：L2-knowledge §2.2–2.4/§3.2–3.5/§5.4/§7.2；FEAT-105 §5.1.8。哈希/分母/清理判据
@@ -74,9 +74,9 @@ class Feat105AgentopsKnowledgeWorkflowE2eIT {
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
-    /** B02 的成功任务（B11/B12 依赖其产物）。 */
+    /** FEAT-105-B02 的成功任务（FEAT-105-B11/FEAT-105-B12 依赖其产物）。 */
     private String b02JobId;
-    /** B02 的候选 artifact id（import 使用）。 */
+    /** FEAT-105-B02 的候选 artifact id（import 使用）。 */
     private String b02CandidateArtifactId;
 
     @BeforeAll
@@ -217,17 +217,18 @@ class Feat105AgentopsKnowledgeWorkflowE2eIT {
         return d.path("result").path("points_count").asLong(-1);
     }
 
-    // ---------- 105-B02 正常闭环 ----------
+    // ---------- FEAT-105-B02 正常闭环 ----------
 
+    @Tag("FEAT-105-B02")
     @Test
     @Order(1)
-    @Story("b02.happy-path: target_recall=0 → target_met + 清理完整 + 目标库零残留")
-    @DisplayName("B02: succeeded + target_met + Qdrant 零残留")
+    @Story("FEAT-105-B02.happy-path: target_recall=0 → target_met + 清理完整 + 目标库零残留")
+    @DisplayName("FEAT-105-B02: succeeded + target_met + Qdrant 零残留")
     void b02HappyPath() throws Exception {
         JsonNode created = submitKnowledge("b02", COLLECTION + "_b02", 0, 1, 3);
         b02JobId = created.get("job_id").asText();
         String st = pollTerminal(b02JobId, 600);
-        assertEquals("succeeded", st, "B02 应 succeeded：" + st);
+        assertEquals("succeeded", st, "FEAT-105-B02 应 succeeded：" + st);
         JsonNode detail = JSON.readTree(send("GET", "/api/v1/optimization-jobs/" + b02JobId,
                 null, null, null).body());
         assertEquals("target_met", detail.path("business_outcome").asText(),
@@ -236,52 +237,55 @@ class Feat105AgentopsKnowledgeWorkflowE2eIT {
         Map<String, String> arts = artifactMap(b02JobId);
         assertNotNull(arts.get("knowledge_cleanup_report"), "清理报告产物应存在");
         b02CandidateArtifactId = arts.get("knowledge_candidates");
-        assertNotNull(b02CandidateArtifactId, "候选产物应存在（B11 依赖）");
+        assertNotNull(b02CandidateArtifactId, "候选产物应存在（FEAT-105-B11 依赖）");
         // 目标库零残留
-        assertEquals(0, qdrantPointCount(COLLECTION + "_b02"), "B02 目标集合应零残留");
+        assertEquals(0, qdrantPointCount(COLLECTION + "_b02"), "FEAT-105-B02 目标集合应零残留");
     }
 
-    // ---------- 105-B04 target_recall 边界 ----------
+    // ---------- FEAT-105-B04 target_recall 边界 ----------
 
+    @Tag("FEAT-105-B04")
     @Test
     @Order(2)
-    @Story("b04.recall-boundary: target_recall=0.99 → below_target（预算耗尽非技术失败）")
-    @DisplayName("B04: succeeded + below_target（预算耗尽）")
+    @Story("FEAT-105-B04.recall-boundary: target_recall=0.99 → below_target（预算耗尽非技术失败）")
+    @DisplayName("FEAT-105-B04: succeeded + below_target（预算耗尽）")
     void b04RecallBoundary() throws Exception {
         JsonNode created = submitKnowledge("b04", COLLECTION + "_b04", 0.99, 1, 3);
         String jobId = created.get("job_id").asText();
         String st = pollTerminal(jobId, 600);
-        assertEquals("succeeded", st, "B04 应 succeeded（below_target 是业务结论非技术失败）：" + st);
+        assertEquals("succeeded", st, "FEAT-105-B04 应 succeeded（below_target 是业务结论非技术失败）：" + st);
         JsonNode detail = JSON.readTree(send("GET", "/api/v1/optimization-jobs/" + jobId,
                 null, null, null).body());
         String b04Outcome = detail.path("business_outcome").asText();
         assertTrue(List.of("target_met", "below_target").contains(b04Outcome),
-                "B04 业务结论应为 target_met（召回 1/1=1.0≥0.99 达标）或 below_target（预算耗尽）："
+                "FEAT-105-B04 业务结论应为 target_met（召回 1/1=1.0≥0.99 达标）或 below_target（预算耗尽）："
                         + b04Outcome + "——两者均为合法业务结论非技术失败");
-        assertEquals(0, qdrantPointCount(COLLECTION + "_b04"), "B04 目标集合应零残留");
+        assertEquals(0, qdrantPointCount(COLLECTION + "_b04"), "FEAT-105-B04 目标集合应零残留");
     }
 
-    // ---------- 105-B07 临时清理精确性 ----------
+    // ---------- FEAT-105-B07 临时清理精确性 ----------
 
+    @Tag("FEAT-105-B07")
     @Test
     @Order(3)
-    @Story("b07.cleanup: 临时写入后全清理→Qdrant 集合 points=0")
-    @DisplayName("B07: 清理后 Qdrant 独立查询=0 残留")
+    @Story("FEAT-105-B07.cleanup: 临时写入后全清理→Qdrant 集合 points=0")
+    @DisplayName("FEAT-105-B07: 清理后 Qdrant 独立查询=0 残留")
     void b07CleanupPrecision() throws Exception {
-        // B02 已验证 cleanup_status=complete——此处独立取证面复核
+        // FEAT-105-B02 已验证 cleanup_status=complete——此处独立取证面复核
         assertEquals(0, qdrantPointCount(COLLECTION + "_b02"),
-                "B02 的目标集合在清理后应零残留（Qdrant 独立查询）");
+                "FEAT-105-B02 的目标集合在清理后应零残留（Qdrant 独立查询）");
     }
 
-    // ---------- 105-B11 import action ----------
+    // ---------- FEAT-105-B11 import action ----------
 
+    @Tag("FEAT-105-B11")
     @Test
     @Order(4)
-    @Story("b11.import: 显式 import → 新 import_record_id 组，job 不变")
-    @DisplayName("B11: succeeded job 上显式 import")
+    @Story("FEAT-105-B11.import: 显式 import → 新 import_record_id 组，job 不变")
+    @DisplayName("FEAT-105-B11: succeeded job 上显式 import")
     void b11ImportAction() throws Exception {
-        assertNotNull(b02JobId, "依赖 B02 fixture");
-        assertNotNull(b02CandidateArtifactId, "依赖 B02 候选产物");
+        assertNotNull(b02JobId, "依赖 FEAT-105-B02 fixture");
+        assertNotNull(b02CandidateArtifactId, "依赖 FEAT-105-B02 候选产物");
         // 获取候选记录数
         HttpResponse<String> detail = send("GET", "/api/v1/optimization-jobs/" + b02JobId,
                 null, null, null);
@@ -300,12 +304,13 @@ class Feat105AgentopsKnowledgeWorkflowE2eIT {
                 "import 受理或状态冲突：" + r.statusCode() + " " + r.body());
     }
 
-    // ---------- 105-B12 cleanup action ----------
+    // ---------- FEAT-105-B12 cleanup action ----------
 
+    @Tag("FEAT-105-B12")
     @Test
     @Order(5)
-    @Story("b12.cleanup-action: 显式 cleanup → 逐 ID 结果")
-    @DisplayName("B12: succeeded job 上显式 cleanup")
+    @Story("FEAT-105-B12.cleanup-action: 显式 cleanup → 逐 ID 结果")
+    @DisplayName("FEAT-105-B12: succeeded job 上显式 cleanup")
     void b12CleanupAction() throws Exception {
         // cleanup 只能对已有 import 记录执行——若无 import 前置，验证 409/422 拒绝面
         HttpResponse<String> r = send("POST",

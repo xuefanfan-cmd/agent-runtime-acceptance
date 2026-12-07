@@ -26,7 +26,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-110 执行池饱和与回滚（F110-11，独立 SUT 实例——max-concurrent-tasks=1）。
+ * FEAT-110 执行池饱和与回滚（FEAT-110-A11，独立 SUT 实例——max-concurrent-tasks=1）。
  *
  * <p>判据（被测制品 0.1.3-feat109111 = agent-solution common@6fd13012b，DaCompatController）：
  * <ul>
@@ -38,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>受理前失败可重试：同键同载荷释放后重发 → 202（202 未发=受理未固化）。</li>
  *   <li>Oracle 双栏（DV-110-01）注记：L1 §3.1「同键在途等待最长 10s（可配置）超时 503」
  *       在当前制品未实现——按 L2 固定 5s 立即 503 断言，L1 口径栏标 partial 待裁决；
- *       F110-18 的七配置键面同样不在本类。</li>
+ *       FEAT-110-A18 的七配置键面同样不在本类。</li>
  * </ul>
  */
 @Tag("e2e")
@@ -77,9 +77,10 @@ class Feat110PoolSaturationE2EIT {
         }
     }
 
+    @Tag("FEAT-110-A11")
     @Test
-    @Story("F110-11: 池饱和 503 BUSY+Retry-After 5、回滚预约与单飞、原任务仍待答、原 ask_user 重发、同键可重试成功")
-    @DisplayName("F110-11: 受理前失败回滚与重试")
+    @Story("FEAT-110-A11: 池饱和 503 BUSY+Retry-After 5、回滚预约与单飞、原任务仍待答、原 ask_user 重发、同键可重试成功")
+    @DisplayName("FEAT-110-A11: 受理前失败回滚与重试")
     void poolSaturationRollbackAndRetry() throws Exception {
         // ---- 任务 A/B 串行挂起（挂起不占池——run 边界收尾，109/110 已证形态）----
         DaResumeSupport.SuspendedTask a = DaResumeSupport.startSuspendedTask(http, base, workspaceRoot,
@@ -97,7 +98,7 @@ class Feat110PoolSaturationE2EIT {
         HttpResponse<String> rb = DaResumeSupport.resume(http, base, b.taskId(), b.sessionId(),
                 keyB, "允许", null, Duration.ofSeconds(30));
         DaResumeSupport.dumpFrames(DUMP_DIR, b.sessionId() + "-pool503.txt",
-                "case=F110-11 ra=" + ra.statusCode() + " rb=" + rb.statusCode() + " rbBody=" + rb.body()
+                "case=FEAT-110-A11 ra=" + ra.statusCode() + " rb=" + rb.statusCode() + " rbBody=" + rb.body()
                         + " keyB=" + keyB, b.framesSnapshot());
 
         assertThat(rb.statusCode()).as("池满时 B 的新键 /resume 应 503").isEqualTo(503);
@@ -131,7 +132,7 @@ class Feat110PoolSaturationE2EIT {
                 keyB, "允许", null, Duration.ofSeconds(30));
         List<SseFrame> bFinal = b.awaitReader(150_000);
         DaResumeSupport.dumpFrames(DUMP_DIR, b.sessionId() + "-poolretry.txt",
-                "case=F110-11 retry=" + retry.statusCode() + " retryBody=" + retry.body(), bFinal);
+                "case=FEAT-110-A11 retry=" + retry.statusCode() + " retryBody=" + retry.body(), bFinal);
 
         assertThat(retry.statusCode()).as("释放后同键同载荷重发 202（键未烧）").isEqualTo(202);
         assertThat(DaResumeSupport.jsonBool(retry.body(), "duplicate"))
@@ -139,12 +140,12 @@ class Feat110PoolSaturationE2EIT {
         Path expected = workspaceRoot.resolve(b.sessionId()).resolve(b.fileName());
         assertThat(Files.readString(expected).split(b.marker(), -1).length - 1)
                 .as("B 文件只写一次").isEqualTo(1);
-        Allure.addAttachment("F110-11 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A11 证据", "text/plain",
                 "A=" + a.taskId() + " B=" + b.taskId() + " 503body=" + rb.body()
                         + " retry=" + retry.statusCode());
     }
 
-    /* ==================== F109-08：cancel drain 池饱和面（2026-11-18 补格轮） ====================
+    /* ==================== FEAT-109-A08：cancel drain 池饱和面（2026-11-18 补格轮） ====================
      * 判据（实现前已读）：L1 出口 6b「待答 /cancel 形成 cancelled，并注入执行池饱和验证清理
      * 失败也不会让旧中断污染下一任务」＋ L2-110 §3.6（待答清理 continuation 尽力提交、池饱和
      * 只记日志）＋ solution#689 closed（!1179 cancel-drain-delay-ms 缝兑现，11-17 实时查）。
@@ -156,9 +157,10 @@ class Feat110PoolSaturationE2EIT {
      * 「提交失败」注入面维持 NOT_OBSERVED（#689 单内登记，无注入面）。
      */
 
+    @Tag("FEAT-109-A08")
     @Test
-    @Story("F109-08: cancel drain 池饱和——提交恰一次不重试、cancelled 不被污染、下一任务正常")
-    @DisplayName("F109-08: drain 饱和面（cancel-drain-delay 缝构造）")
+    @Story("FEAT-109-A08: cancel drain 池饱和——提交恰一次不重试、cancelled 不被污染、下一任务正常")
+    @DisplayName("FEAT-109-A08: drain 饱和面（cancel-drain-delay 缝构造）")
     void cancelDrainSaturatedPoolNoRetry() throws Exception {
         com.huawei.ascend.sit.config.TestConfig cfg = TestConfig.load();
         Path ws = Files.createTempDirectory("feat110-drain-workspace");
@@ -244,7 +246,7 @@ class Feat110PoolSaturationE2EIT {
             // D 的受理与完成验证拆至独立方法 cancelDrainNotPollutingNextTask（第 10 轮止损：
             // D 的 SSE 受理时序受 C 线程收尾归还池延迟影响——装置细节与产品语义分离）
 
-            Allure.addAttachment("F109-08 证据", "text/plain",
+            Allure.addAttachment("FEAT-109-A08 证据", "text/plain",
                     "A=" + A.taskId() + " C=" + C.taskId() + " warnCount=1（tail 截段断言）");
         }
     }

@@ -514,7 +514,7 @@ public final class DaReflectionCostSupport {
         }
 
         /**
-         * 2026-11-19 扩展（F110-16/F109-06 queued 面确定性构造）：条目
+         * 2026-11-19 扩展（FEAT-110-A16/FEAT-109-A06 queued 面确定性构造）：条目
          * {@code dualtool:<名1>,<名2>} —— 一条响应携带**两个并行 tool_calls**
          * （引擎并行执行两工具→各自权限确认→双确认在途），供 queued/earlyAnswers
          * 语义面确定性构造（L1 出口 5「两个工具并行 ask…提前回答均 queued」）。
@@ -537,7 +537,7 @@ public final class DaReflectionCostSupport {
         }
 
         /**
-         * 2026-11-19 扩展（F109-23/24 插件型构造）：条目 {@code toolargs:<名>\u0001<argsJson>}——
+         * 2026-11-19 扩展（FEAT-109-A23、FEAT-109-A24 插件型构造）：条目 {@code toolargs:<名>\u0001<argsJson>}——
          * 单 tool_calls 携带定制实参（task_tool 派遣插件子 Agent、插件 JS 工具定参调用）。
          * 多步序列按入队顺序消费（主/子 Agent 的模型请求共用同一队列），耗尽后落回缺省应答。
          * args 为参数 Map——序列化与嵌套转义在本类内完成（同 dualtoolargs 口径）。
@@ -556,7 +556,7 @@ public final class DaReflectionCostSupport {
 
         public ModelStubServer() throws IOException {
             this.server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-            // 2026-11-19 修复（F109-23/24 插件型构造）：缺省无 executor＝start() 线程单路串行分发——
+            // 2026-11-19 修复（FEAT-109-A23、FEAT-109-A24 插件型构造）：缺省无 executor＝start() 线程单路串行分发——
             // 并发请求（子 Agent 派遣后主/子模型调用并行）时单线程若卡在某个 exchange 的
             // readAllBytes（SUT 侧半开请求体），后续连接全堆 TCP backlog 永不应答
             // （run-18c~18g 五轮「stub count=1＋305s 取消」共同证据）。显式多线程池消除该串行墙。
@@ -648,7 +648,7 @@ public final class DaReflectionCostSupport {
             }
         }
 
-        /** 定制 args 版单 tool_calls（F109-23/24 插件型构造：task_tool 派遣/插件 JS 工具定参——2026-11-19）。 */
+        /** 定制 args 版单 tool_calls（FEAT-109-A23、FEAT-109-A24 插件型构造：task_tool 派遣/插件 JS 工具定参——2026-11-19）。 */
         private void respondToolCallArgs(HttpExchange exchange, String usage,
                 String toolName, String argsJson) throws IOException {
             // argsJson=未转义的 JSON 对象文本——OpenAI 契约 arguments 必须是 JSON 字符串，
@@ -736,7 +736,7 @@ public final class DaReflectionCostSupport {
             }
         }
 
-        /** 一条响应携带两个并行 tool_calls（F110-16/F109-06 queued 面确定性构造——2026-11-19）。 */
+        /** 一条响应携带两个并行 tool_calls（FEAT-110-A16/FEAT-109-A06 queued 面确定性构造——2026-11-19）。 */
         private void respondDualToolCalls(HttpExchange exchange, String usage, String... toolNames)
                 throws IOException {
             StringBuilder calls = new StringBuilder();
@@ -1105,7 +1105,7 @@ public final class DaReflectionCostSupport {
     /* ==================== 受控 OTLP 接收端（protobuf wire 解析） ==================== */
 
     /** 一个指标序列（一次推送中的累计值）。 */
-    /** 一条 OTLP 序列（F111-18 扩展：unit=Metric 级 unit 字段原文——OTLP Metric field 5，缺省为 null）。 */
+    /** 一条 OTLP 序列（FEAT-111-A18 扩展：unit=Metric 级 unit 字段原文——OTLP Metric field 5，缺省为 null）。 */
     public record OtlpSeries(String name, Map<String, String> tags, double value, String unit) {
     }
 
@@ -1310,7 +1310,7 @@ public final class DaReflectionCostSupport {
                 if (field.number() == 1 && field.wireType() == 2) {
                     name = new String(field.value(), StandardCharsets.UTF_8);
                 } else if (field.number() == 5 && field.wireType() == 2) {
-                    // F111-18 ③子面：OTLP Metric.unit（field 5）——缺省（不设）时该 field 不出现
+                    // FEAT-111-A18 ③子面：OTLP Metric.unit（field 5）——缺省（不设）时该 field 不出现
                     unit = new String(field.value(), StandardCharsets.UTF_8);
                 } else if (field.number() == 7 && field.wireType() == 2) {
                     sum = field.value();

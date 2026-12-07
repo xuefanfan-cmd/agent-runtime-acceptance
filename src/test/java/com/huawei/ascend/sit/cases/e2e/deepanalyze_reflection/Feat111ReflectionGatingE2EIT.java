@@ -27,7 +27,7 @@ import java.util.function.Consumer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-111 三门矩阵与同码复用端到端（F111-07/08＋F111-02 确定性排除面）。
+ * FEAT-111 三门矩阵与同码复用端到端（FEAT-111-A07、FEAT-111-A08＋FEAT-111-A02 确定性排除面）。
  * 确定性执行体轨道（stub 模型——用户 2026-11-09 批准的测试侧装配方，不属 Mock LLM；
  * 门控判定是宿主逻辑，与模型无关）。
  *
@@ -127,11 +127,12 @@ class Feat111ReflectionGatingE2EIT {
                 .as(label + "——零记忆写入（不读写全局记忆）").isZero();
     }
 
-    /* ==================== F111-08 三门矩阵 ==================== */
+    /* ==================== FEAT-111-A08 三门矩阵 ==================== */
 
+    @Tag("FEAT-111-A08")
     @Test
-    @Story("F111-08: 三门全开＋default-user → succeeded，固定文本入库")
-    @DisplayName("F111-08a: 授权态成功写入")
+    @Story("FEAT-111-A08: 三门全开＋default-user → succeeded，固定文本入库")
+    @DisplayName("FEAT-111-A08: 授权态成功写入")
     void authorizedTenantWrites() throws Exception {
         try (Env env = startEnv(true, true, true, DaReflectionCostSupport::credentialFailure)) {
             String session = "sess-f111-08a-" + System.nanoTime();
@@ -144,14 +145,15 @@ class Feat111ReflectionGatingE2EIT {
             assertThat(env.memory().memoryWrites().get(0).body())
                     .as("入库内容 ∈ 九码固定文本")
                     .containsAnyOf(DaReflectionCostSupport.NINE_FIXED_TEXTS.toArray(new String[0]));
-            Allure.addAttachment("F111-08a 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A08 证据", "text/plain",
                     "session=" + session + " record=" + records.get(0));
         }
     }
 
+    @Tag("FEAT-111-A08")
     @Test
-    @Story("F111-08: 非 default-user 租户 → skipped(tenant_gate) 零读写")
-    @DisplayName("F111-08b: 非 default-user → skipped")
+    @Story("FEAT-111-A08: 非 default-user 租户 → skipped(tenant_gate) 零读写")
+    @DisplayName("FEAT-111-A08: 非 default-user → skipped")
     void nonDefaultTenantSkipped() throws Exception {
         try (Env env = startEnv(true, true, true, DaReflectionCostSupport::credentialFailure)) {
             String session = "sess-f111-08b-" + System.nanoTime();
@@ -167,14 +169,15 @@ class Feat111ReflectionGatingE2EIT {
             assertThat(records.get(0).reason()).as("reason=tenant_gate").isEqualTo("tenant_gate");
             assertThat(records.get(0).memoryId()).as("无 memoryId").isNull();
             assertMemoryQuiet(session, env.memory(), "跳过后");
-            Allure.addAttachment("F111-08b 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A08 证据", "text/plain",
                     "session=" + session + " record=" + records.get(0));
         }
     }
 
+    @Tag("FEAT-111-A08")
     @Test
-    @Story("F111-08: 未声明单租户 + default-user → skipped(tenant_gate)")
-    @DisplayName("F111-08c: 未声明 → skipped")
+    @Story("FEAT-111-A08: 未声明单租户 + default-user → skipped(tenant_gate)")
+    @DisplayName("FEAT-111-A08: 未声明 → skipped")
     void undeclaredTenantSkipped() throws Exception {
         try (Env env = startEnv(true, true, false, DaReflectionCostSupport::credentialFailure)) {
             String session = "sess-f111-08c-" + System.nanoTime();
@@ -184,19 +187,20 @@ class Feat111ReflectionGatingE2EIT {
             assertThat(records.get(0).outcome()).as("声明缺失 → skipped").isEqualTo("skipped");
             assertThat(records.get(0).reason()).as("reason=tenant_gate").isEqualTo("tenant_gate");
             assertMemoryQuiet(session, env.memory(), "跳过后");
-            Allure.addAttachment("F111-08c 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A08 证据", "text/plain",
                     "session=" + session + " record=" + records.get(0));
         }
     }
 
-    // F111-08d（自进化门）已随 #44 裁决移除：settings 读面与自进化 YAML 键删除，
-    // disabled 分派值仅剩 reflection_disabled（由 Bounded 类 F111-05b 承接）。
+    // FEAT-111-A08（自进化门）已随 #44 裁决移除：settings 读面与自进化 YAML 键删除，
+    // disabled 分派值仅剩 reflection_disabled（由 Bounded 类 FEAT-111-A05 承接）。
 
-    /* ==================== F111-07 同码复用 + F111-02 确定性排除面 ==================== */
+    /* ==================== FEAT-111-A07 同码复用 + FEAT-111-A02 确定性排除面 ==================== */
 
+    @Tag("FEAT-111-A07")
     @Test
-    @Story("F111-07: 同码两任务复用 memoryId，各 taskId 独立 succeeded 记录")
-    @DisplayName("F111-07: 同码复用 memoryId")
+    @Story("FEAT-111-A07: 同码两任务复用 memoryId，各 taskId 独立 succeeded 记录")
+    @DisplayName("FEAT-111-A07: 同码复用 memoryId")
     void sameCodeReusesMemoryId() throws Exception {
         try (Env env = startEnv(true, true, true, stub -> {
             DaReflectionCostSupport.credentialFailure(stub);
@@ -218,14 +222,15 @@ class Feat111ReflectionGatingE2EIT {
             assertThat(records1.get(0).memoryId()).as("同码同文本 → 复用 memoryId")
                     .isEqualTo(records2.get(0).memoryId());
             assertThat(env.memory().writeCount()).as("写面共两次（每任务一次）").isEqualTo(2);
-            Allure.addAttachment("F111-07 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A07 证据", "text/plain",
                     "s1=" + records1.get(0) + " s2=" + records2.get(0));
         }
     }
 
+    @Tag("FEAT-111-A02")
     @Test
-    @Story("F111-02: 成功终态（确定性轨道）零反思调用、零记录、零记忆")
-    @DisplayName("F111-02d: 成功终态零反思（stub 计数）")
+    @Story("FEAT-111-A02: 成功终态（确定性轨道）零反思调用、零记录、零记忆")
+    @DisplayName("FEAT-111-A02: 成功终态零反思（stub 计数）")
     void successExclusionCountedByStub() throws Exception {
         try (Env env = startEnv(true, true, true, stub -> {
             // 主调用回普通回答 → 任务 completed → 非六类失败，反射不动作
@@ -242,7 +247,7 @@ class Feat111ReflectionGatingE2EIT {
             assertThat(anyRecord).as("成功任务零处置记录").isFalse();
             assertThat(env.stub().reflectionCalls()).as("零反思 provider 请求（stub 计数）").isZero();
             assertQuiet(session, env.memory(), "成功后");
-            Allure.addAttachment("F111-02d 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A02 证据", "text/plain",
                     "session=" + session + " mainCalls=" + env.stub().mainCalls()
                             + " reflectionCalls=" + env.stub().reflectionCalls());
         }

@@ -24,7 +24,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-109 确认闭环端到端（F109-01/02/03/04）。
+ * FEAT-109 确认闭环端到端（FEAT-109-A01、FEAT-109-A02、FEAT-109-A03、FEAT-109-A04）。
  *
  * <p>判据（实现前已读，implementation.md「先读判据再构造」）：
  * <ul>
@@ -185,9 +185,10 @@ class Feat109ConfirmLoopE2EIT {
 
     /* ==================== 用例 ==================== */
 
+    @Tag("FEAT-109-A01")
     @Test
-    @Story("F109-01: write_file 允许——确认前不存在，允许后文件只写一次，事件序号连续")
-    @DisplayName("F109-01: 允许后文件只写一次")
+    @Story("FEAT-109-A01: write_file 允许——确认前不存在，允许后文件只写一次，事件序号连续")
+    @DisplayName("FEAT-109-A01: 允许后文件只写一次")
     void writeFileAllowExecutesOnce() throws Exception {
         String fileName = "f109-allow-" + System.nanoTime() + ".md";
         String marker = "ALLOW-MARKER-" + System.nanoTime();
@@ -202,7 +203,7 @@ class Feat109ConfirmLoopE2EIT {
         assertThat(Files.readString(expected).split(marker, -1).length - 1)
                 .as("marker 只出现一次（防重复写）").isEqualTo(1);
 
-        // F109-02 同源断言：事件流无第二个 start、seq 单调（有 seq 字段的帧）
+        // FEAT-109-A02 同源断言：事件流无第二个 start、seq 单调（有 seq 字段的帧）
         List<Long> seqs = run.frames().stream()
                 .map(SseFrame::data)
                 .filter(d -> d != null && d.contains("\"seq\":"))
@@ -214,15 +215,16 @@ class Feat109ConfirmLoopE2EIT {
             org.assertj.core.api.Assertions.assertThat(seqs).as("seq 单调不降")
                     .isSorted();
         }
-        Allure.addAttachment("F109-01/02 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A01、FEAT-109-A02 证据", "text/plain",
                 "sessionId=" + run.sessionId() + " taskId=" + run.taskId()
                         + " toolCallId=" + run.toolCallId() + " 帧数=" + run.frames().size()
                         + " askUser=" + (run.askPayload() == null ? "<null>" : run.askPayload()));
     }
 
+    @Tag("FEAT-109-A03")
     @Test
-    @Story("F109-03: 拒绝——文件不存在、denied、防重试反馈")
-    @DisplayName("F109-03: 拒绝后文件不存在")
+    @Story("FEAT-109-A03: 拒绝——文件不存在、denied、防重试反馈")
+    @DisplayName("FEAT-109-A03: 拒绝后文件不存在")
     void writeFileRejectNoSideEffect() throws Exception {
         String fileName = "f109-reject-" + System.nanoTime() + ".md";
         String marker = "REJECT-MARKER-" + System.nanoTime();
@@ -234,17 +236,17 @@ class Feat109ConfirmLoopE2EIT {
                 .as("SSE 含 permissionDecision 证据").isTrue();
         assertThat(anyContains(run.frames(), "denied"))
                 .as("SSE 含 denied 证据").isTrue();
-        Allure.addAttachment("F109-03 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A03 证据", "text/plain",
                 "sessionId=" + run.sessionId() + " taskId=" + run.taskId()
                         + " 帧数=" + run.frames().size());
     }
 
-    /* ==================== F109-05：确认载荷与恢复槽边界（2026-11-18 补格轮） ====================
+    /* ==================== FEAT-109-A05：确认载荷与恢复槽边界（2026-11-18 补格轮） ====================
      * 判据（实现前已读）：L1 出口 4（载荷 kind=permission_confirm/toolName/toolCallId/选项/脱敏
      * guardrail；旧式 approved Map 或纯文本直接注入恢复槽不能批准；唯一待确认项省略 ID 可恢复、
      * 多项省略 409）＋ L2 §2.2（批准词白名单映射 approved=true，其余非空文本按拒绝；guardrail
      * 暂存缺失时允许降级，不写成绝对必达）＋ L2 §3.2（唯一确认项可省略 ID，多个必须指定）。
-     * 多确认省略 409 半格由 F110-08 M1 格承接（Feat110MultiInterruptE2EIT#multiConfirmOmitTarget409）。
+     * 多确认省略 409 半格由 FEAT-110-A08 M1 格承接（Feat110MultiInterruptE2EIT#multiConfirmOmitTarget409）。
      */
 
     /** ask 挂起段捕获：发任务 → SSE 后台读 → 轮询到 ask_user(permission_confirm)。 */
@@ -319,9 +321,10 @@ class Feat109ConfirmLoopE2EIT {
         return resp;
     }
 
+    @Tag("FEAT-109-A05")
     @Test
-    @Story("F109-05: ask_user 载荷字段级契约 kind/toolCallId/toolName/question/options/guardrail")
-    @DisplayName("F109-05: 确认载荷字段级断言")
+    @Story("FEAT-109-A05: ask_user 载荷字段级契约 kind/toolCallId/toolName/question/options/guardrail")
+    @DisplayName("FEAT-109-A05: 确认载荷字段级断言")
     void confirmPayloadFieldContract() throws Exception {
         String fileName = "f109-payload-" + System.nanoTime() + ".md";
         String marker = "PAYLOAD-MARKER-" + System.nanoTime();
@@ -339,7 +342,7 @@ class Feat109ConfirmLoopE2EIT {
         // guardrail：write_file 场景暂存详情在场（L2 §2.2 暂存缺失时允许降级——本格用真实 ask 场景）
         assertThat(p.has("guardrail") && !p.path("guardrail").isEmpty())
                 .as("guardrail 风险详情块在场").isTrue();
-        Allure.addAttachment("F109-05a 证据", "text/plain", "askPayload=" + cap.askPayload());
+        Allure.addAttachment("FEAT-109-A05 证据", "text/plain", "askPayload=" + cap.askPayload());
 
         // 闭环收尾（不留挂起任务）：允许 → 文件存在
         HttpResponse<String> resp = answerAndJoin(cap,
@@ -349,9 +352,10 @@ class Feat109ConfirmLoopE2EIT {
                 .as("允许后文件存在").isTrue();
     }
 
+    @Tag("FEAT-109-A05")
     @Test
-    @Story("F109-05: 旧式 approved 形态与白名单外纯文本注入恢复槽不能批准")
-    @DisplayName("F109-05: 旧式批准形态不批准")
+    @Story("FEAT-109-A05: 旧式 approved 形态与白名单外纯文本注入恢复槽不能批准")
+    @DisplayName("FEAT-109-A05: 旧式批准形态不批准")
     void legacyApprovalFormsCannotApprove() throws Exception {
         // 子格 a：恢复槽只有 toolCallId、无 answer——approved 映射不可能成立（blackbox：工具未执行）
         String fileA = "f109-legacy-a-" + System.nanoTime() + ".md";
@@ -372,14 +376,15 @@ class Feat109ConfirmLoopE2EIT {
         assertThat(capB.snapshot().stream().anyMatch(f -> f.data() != null
                         && (f.data().contains("permissionDecision") || f.data().contains("denied"))))
                 .as("拒绝形态可观测（permissionDecision/denied）").isTrue();
-        Allure.addAttachment("F109-05b 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A05 证据", "text/plain",
                 "a(answer缺失): status=" + respA.statusCode() + "; b(白名单外文本): status="
                         + respB.statusCode() + " body=" + respB.body());
     }
 
+    @Tag("FEAT-109-A05")
     @Test
-    @Story("F109-05: 唯一待确认项省略 toolCallId 可恢复")
-    @DisplayName("F109-05: 唯一确认项省略 ID 可恢复")
+    @Story("FEAT-109-A05: 唯一待确认项省略 toolCallId 可恢复")
+    @DisplayName("FEAT-109-A05: 唯一确认项省略 ID 可恢复")
     void singlePendingOmittedIdResumable() throws Exception {
         String fileName = "f109-omit-" + System.nanoTime() + ".md";
         String marker = "OMIT-MARKER-" + System.nanoTime();
@@ -390,20 +395,21 @@ class Feat109ConfirmLoopE2EIT {
         assertThat(Files.exists(expected)).as("省略 ID 恢复后批准生效（文件存在）").isTrue();
         assertThat(Files.readString(expected).split(marker, -1).length - 1)
                 .as("工具恰执行一次").isEqualTo(1);
-        Allure.addAttachment("F109-05c 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A05 证据", "text/plain",
                 "status=" + resp.statusCode() + " taskId=" + cap.taskId());
     }
 
-    /* ==================== F109-07：wait-user-answer timeout:true（补格轮） ====================
+    /* ==================== FEAT-109-A07：wait-user-answer timeout:true（补格轮） ====================
      * 判据（实现前已读）：L1 出口 6a＋L2 §2.2（wait-user-answer 正常返回 answer；超时增加
      * timeout=true，不批准工具）＋L2 §6.4 表（长轮询超时→timeout=true，任务仍待答，工具计数
      * 不增加；合法回答后可恢复）。timeout 配置键=deepanalyze.compat.wait-answer-timeout-ms
      * （DaCompatProperties:40，缺省 120s——为测试可控注入 3s）。
      */
 
+    @Tag("FEAT-109-A07")
     @Test
-    @Story("F109-07: 不回答时 wait-user-answer 返回 timeout:true，工具未执行、任务仍待答、之后可续跑")
-    @DisplayName("F109-07: wait-user-answer 超时 timeout:true 且可续跑")
+    @Story("FEAT-109-A07: 不回答时 wait-user-answer 返回 timeout:true，工具未执行、任务仍待答、之后可续跑")
+    @DisplayName("FEAT-109-A07: wait-user-answer 超时 timeout:true 且可续跑")
     void waitUserAnswerTimeoutTrue() throws Exception {
         com.huawei.ascend.sit.config.TestConfig cfg = TestConfig.load();
         Path ws = Files.createTempDirectory("feat109-timeout");
@@ -477,12 +483,12 @@ class Feat109ConfirmLoopE2EIT {
             reader.join(150_000);
             assertThat(Files.exists(ws.resolve(session).resolve(fileName)))
                     .as("超时后回答可续跑（文件存在）").isTrue();
-            Allure.addAttachment("F109-07 证据", "text/plain",
+            Allure.addAttachment("FEAT-109-A07 证据", "text/plain",
                     "waitBody=" + waitResp.body() + " answerStatus=" + resp.statusCode());
         }
     }
 
-    /* ==================== F109-02：重连不重复执行、重放事件保持原 ID（补格轮） ====================
+    /* ==================== FEAT-109-A02：重连不重复执行、重放事件保持原 ID（补格轮） ====================
      * 判据（实现前已读）：L1 出口 1「重连不重复执行，重放事件保持原 ID并由客户端去重」＋
      * L2 §1.2 能力行「事件、重连、超时、取消 MUST：原 taskId/缓冲/编号簿续跑」。
      * 重连原语=DaCompatGuardrailSupport.openStream（GET /api/agents/stream/{taskId}，
@@ -492,9 +498,10 @@ class Feat109ConfirmLoopE2EIT {
      * ③工具不重复执行（文件 marker 恰一次）且全流 start 恰一次。
      */
 
+    @Tag("FEAT-109-A02")
     @Test
-    @Story("F109-02: 重连不重复执行、重放事件保持原 ID并由客户端去重")
-    @DisplayName("F109-02: 断连重连重放无缺口且工具不重复执行")
+    @Story("FEAT-109-A02: 重连不重复执行、重放事件保持原 ID并由客户端去重")
+    @DisplayName("FEAT-109-A02: 断连重连重放无缺口且工具不重复执行")
     void reconnectReplayKeepsIdsNoDoubleExecute() throws Exception {
         String fileName = "f109-reconn-" + System.nanoTime() + ".md";
         String marker = "RECONN-MARKER-" + System.nanoTime();
@@ -557,7 +564,7 @@ class Feat109ConfirmLoopE2EIT {
                 .filter(f -> "start".equals(f.event()))
                 .count();
         assertThat(starts).as("全流 start 事件恰一次").isEqualTo(1);
-        Allure.addAttachment("F109-02 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A02 证据", "text/plain",
                 "lastEventId=" + lastEventId + " head=" + headIds.size() + " replay=" + replay.size()
                         + " taskId=" + cap.taskId());
     }

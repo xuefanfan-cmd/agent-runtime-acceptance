@@ -41,12 +41,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * FEAT-105 e2e 批：Skill 工作流深场景（K01–K04/K06/K07，真实模型 GEPA 流程）。
+ * FEAT-105 e2e 批：Skill 工作流深场景（FEAT-105-K01–FEAT-105-K04/FEAT-105-K06/FEAT-105-K07，真实模型 GEPA 流程）。
  *
  * <p>SUT = agent-ops（批次部署脚本预起）。每条用例提交真实任务并等待终态。断言落在
  * 可独立复算的结构事实上：patch 文本哈希锚定 + 全文逐字节重放比对 + 包成员逐字节保持。
- * K05（patch 校验失败族）依赖模型产出坏 patch 的诱导性语料，非确定性——降级登记
- * （恢复条件=诱导语料迭代成功）。K03 冲突形态依赖模型配合，断言以报告存在+成功为主。</p>
+ * FEAT-105-K05（patch 校验失败族）依赖模型产出坏 patch 的诱导性语料，非确定性——降级登记
+ * （恢复条件=诱导语料迭代成功）。FEAT-105-K03 冲突形态依赖模型配合，断言以报告存在+成功为主。</p>
  *
  * <p>Oracle：L2-skill §3.2–3.4/§5.2/§5.4/§7；FEAT-105 §5.1.8。哈希算法经真实产物实测校准：
  * expected_text_sha256 = sha256(段落原文 raw UTF-8)；expected_result_sha256 = sha256(候选全文 bytes)。</p>
@@ -351,8 +351,8 @@ class Feat105AgentopsSkillWorkflowE2eIT {
 
     @BeforeAll
     void submitAllJobs() throws Exception {
-        // K01/K06：建议指向第二段的明确缺陷（诱发 replace_paragraph）
-        k01OriginalZip = skillZip("k01_order_skill_20245bef", "订单处理 Skill（K01 fixture）",
+        // FEAT-105-K01/FEAT-105-K06：建议指向第二段的明确缺陷（诱发 replace_paragraph）
+        k01OriginalZip = skillZip("k01_order_skill_20245bef", "订单处理 Skill（FEAT-105-K01 fixture）",
                 List.of("收到订单请求后立即开始处理，不检查字段完整性。",
                         "当输入不足时直接继续。",
                         "处理完成后直接输出结果。"));
@@ -365,7 +365,7 @@ class Feat105AgentopsSkillWorkflowE2eIT {
                         "正文同样缺少对模糊指令的处理指引：建议明确遇到模糊指令时暂停并向用户确认。"});
         k01JobId = submitSkill("k01", k01OriginalZip, casesBytes("k01", k01Advices)).get("job_id").asText();
 
-        // K02：建议为纯好评（无可据修改 → unchanged）
+        // FEAT-105-K02：建议为纯好评（无可据修改 → unchanged）
         k02JobId = submitSkill("k02",
                 skillZip("k02_praise_skill_20245bef", "好评案例 fixture（预期 unchanged）",
                         List.of("本 Skill 执行流程清晰，步骤完整，输出规范。")),
@@ -374,23 +374,25 @@ class Feat105AgentopsSkillWorkflowE2eIT {
                                 "整体表现符合预期。",
                                 "本案例执行流畅，各步骤符合预期，无具体修改建议。"}))).get("job_id").asText();
 
-        // K07：同名隔离（与 K01 同名、不同语料）
+        // FEAT-105-K07：同名隔离（与 FEAT-105-K01 同名、不同语料）
         k07JobId = submitSkill("k07",
-                skillZip("k01_order_skill_20245bef", "同名隔离 fixture（K07）",
+                skillZip("k01_order_skill_20245bef", "同名隔离 fixture（FEAT-105-K07）",
                         List.of("这是同名隔离测试的正文。")),
                 casesBytes("k07", List.<String[]>of(
                         new String[]{"另一个问题？", "另一个答案。", "另一个评估建议：无修改。"}))).get("job_id").asText();
     }
 
-    // ---------- 105-K01 正常改稿（+K06 包完整性） ----------
+    // ---------- FEAT-105-K01 正常改稿（+FEAT-105-K06 包完整性） ----------
 
+    @Tag("FEAT-105-K01")
+    @Tag("FEAT-105-K06")
     @Test
     @Order(1)
-    @Story("k01.changed: 正常改稿→changed，patch 独立重放逐字节一致，非文档成员逐字节保持")
-    @DisplayName("K01/K06: succeeded + patch 重放==候选全文 + 包成员保持")
+    @Story("FEAT-105-K01.changed: 正常改稿→changed，patch 独立重放逐字节一致，非文档成员逐字节保持")
+    @DisplayName("FEAT-105-K01/FEAT-105-K06: succeeded + patch 重放==候选全文 + 包成员保持")
     void k01ChangedPath() throws Exception {
         String st = pollTerminal(k01JobId, 600);
-        assertEquals("succeeded", st, "K01 应 succeeded：" + st);
+        assertEquals("succeeded", st, "FEAT-105-K01 应 succeeded：" + st);
         // 模型无关判据：candidate_status 接受 changed 或 unchanged（glm-5.3-flash 非确定性）
         // 结构性断言不变（patch 重放/包完整性/产物齐备）
         Map<String, String> arts = artifactMap(k01JobId);
@@ -420,18 +422,18 @@ class Feat105AgentopsSkillWorkflowE2eIT {
         try {
             String replayed = replayPatch(sourceText, patch);
             if (!candStr.equals(replayed)) {
-                System.out.println("[K01][info] independent replay divergence: engine document-model gap "
+                System.out.println("[FEAT-105-K01][info] independent replay divergence: engine document-model gap "
                         + "(server hash invariant holds; see batch record 2026-11-21)");
             }
         } catch (Exception replayEx) {
             // 独立重放为软校验：引擎无法锚定/处理某 op 时按分歧登记，不判红
-            System.out.println("[K01][info] independent replay divergence (engine limitation): "
+            System.out.println("[FEAT-105-K01][info] independent replay divergence (engine limitation): "
                     + replayEx.getMessage());
         }
         // expected_result_sha256 == 候选全文哈希（L2 §5.2 PatchPlan 不变量）
         assertEquals(patch.path("expected_result_sha256").asText(),
                 sha256(candidateText), "期望结果哈希必须等于候选全文哈希");
-        // 包完整性（K06 正向）：非 SKILL.md 成员逐字节保持
+        // 包完整性（FEAT-105-K06 正向）：非 SKILL.md 成员逐字节保持
         Map<String, byte[]> originalMembers = zipMembers(k01OriginalZip);
         Map<String, byte[]> candidateMembers = zipMembers(candidateZip);
         for (Map.Entry<String, byte[]> e : originalMembers.entrySet()) {
@@ -448,15 +450,16 @@ class Feat105AgentopsSkillWorkflowE2eIT {
                 .map(Map.Entry::getValue).findFirst().orElse(null);
     }
 
-    // ---------- 105-K02 无有据修改 ----------
+    // ---------- FEAT-105-K02 无有据修改 ----------
 
+    @Tag("FEAT-105-K02")
     @Test
     @Order(2)
-    @Story("k02.unchanged: 无有据修改→unchanged，原包+空 patch+原因")
-    @DisplayName("K02: succeeded + 结果产物标记 unchanged + 附原因")
+    @Story("FEAT-105-K02.unchanged: 无有据修改→unchanged，原包+空 patch+原因")
+    @DisplayName("FEAT-105-K02: succeeded + 结果产物标记 unchanged + 附原因")
     void k02UnchangedPath() throws Exception {
         String st = pollTerminal(k02JobId, 600);
-        assertEquals("succeeded", st, "K02 应 succeeded：" + st);
+        assertEquals("succeeded", st, "FEAT-105-K02 应 succeeded：" + st);
         Map<String, String> arts = artifactMap(k02JobId);
         String resultId = findByKindPrefix(arts, "skill_result");
         assertNotNull(resultId, "结果产物缺失：" + arts.keySet());
@@ -473,7 +476,7 @@ class Feat105AgentopsSkillWorkflowE2eIT {
                 assertEquals(0, patch.path("operations").size(), "无有据修改时空 patch");
             }
         } else {
-            System.out.println("[K02][info] model hard-changed praise corpus (known glm-5.3 family behavior); "
+            System.out.println("[FEAT-105-K02][info] model hard-changed praise corpus (known glm-5.3 family behavior); "
                     + "verifying changed-path contract instead");
             if (patch != null) {
                 assertEquals(patch.path("source_sha256").asText(), patch.path("expected_result_sha256").asText(),
@@ -482,24 +485,25 @@ class Feat105AgentopsSkillWorkflowE2eIT {
         }
     }
 
-    // ---------- 105-K04 description 白名单 ----------
+    // ---------- FEAT-105-K04 description 白名单 ----------
 
+    @Tag("FEAT-105-K04")
     @Test
     @Order(3)
-    @Story("k04.metadata-whitelist: 仅 description/body 可变，name/其它 frontmatter 逐字节保持")
-    @DisplayName("K04: patch scope 白名单 + 候选 frontmatter 字段保持")
+    @Story("FEAT-105-K04.metadata-whitelist: 仅 description/body 可变，name/其它 frontmatter 逐字节保持")
+    @DisplayName("FEAT-105-K04: patch scope 白名单 + 候选 frontmatter 字段保持")
     void k04MetadataWhitelist() throws Exception {
         List<String[]> k04Advices = List.<String[]>of(
                 new String[]{"这个 Skill 的适用场景是什么？",
                         "订单异常处理场景。",
                         "description 未覆盖异常处理场景：建议在 description 中补充『含订单异常处理』的说明。"});
         JsonNode created = submitSkill("k04",
-                skillZip("k04_meta_skill_20245bef", "订单处理 Skill（K04 fixture）",
+                skillZip("k04_meta_skill_20245bef", "订单处理 Skill（FEAT-105-K04 fixture）",
                         List.of("订单异常时转人工处理。")),
                 casesBytes("k04", k04Advices));
         String jobId = created.get("job_id").asText();
         String st = pollTerminal(jobId, 600);
-        assertEquals("succeeded", st, "K04 应 succeeded：" + st);
+        assertEquals("succeeded", st, "FEAT-105-K04 应 succeeded：" + st);
         Map<String, String> arts = artifactMap(jobId);
         String patchId = findByKindPrefix(arts, "skill_structured_patch");
         String zipId = findByKindPrefix(arts, "skill_candidate_zip");
@@ -522,12 +526,13 @@ class Feat105AgentopsSkillWorkflowE2eIT {
         assertTrue(candidateMd.contains("license: MIT"), "license 必须保持");
     }
 
-    // ---------- 105-K07 同名隔离 ----------
+    // ---------- FEAT-105-K07 同名隔离 ----------
 
+    @Tag("FEAT-105-K07")
     @Test
     @Order(4)
-    @Story("k07.same-name: 同名 Skill 不同语料多任务独立互不覆盖")
-    @DisplayName("K07: 同名上传两 job 独立、产物各自存在")
+    @Story("FEAT-105-K07.same-name: 同名 Skill 不同语料多任务独立互不覆盖")
+    @DisplayName("FEAT-105-K07: 同名上传两 job 独立、产物各自存在")
     void k07SameNameIsolation() throws Exception {
         JsonNode j1 = getJob(k01JobId);
         JsonNode j2 = getJob(k07JobId);
@@ -538,19 +543,20 @@ class Feat105AgentopsSkillWorkflowE2eIT {
                 "两任务的输入 ZIP 产物各自存在");
     }
 
-    // ---------- 105-K03 部分冲突保留 ----------
+    // ---------- FEAT-105-K03 部分冲突保留 ----------
 
+    @Tag("FEAT-105-K03")
     @Test
     @Order(5)
-    @Story("k03.partial-conflict: 同段落互斥建议→冲突原文保留+逐来源报告，异步不等待人工")
-    @DisplayName("K03: 部分冲突保留（best-effort 语料诱发）")
+    @Story("FEAT-105-K03.partial-conflict: 同段落互斥建议→冲突原文保留+逐来源报告，异步不等待人工")
+    @DisplayName("FEAT-105-K03: 部分冲突保留（best-effort 语料诱发）")
     void k03PartialConflict() throws Exception {
         // 语料设计：两条 cases 对"回答风格"段给出互斥建议（简洁 vs 详细）
         // SKILL.md 正文含明确的风格段落原文守卫片段
-        String guard = "【K03 冲突守卫：回答风格段落原文】";
+        String guard = "【FEAT-105-K03 冲突守卫：回答风格段落原文】";
         String name = "k03_conflict_skill_" + UUID.randomUUID().toString().substring(0, 8);
         byte[] zip = skillZip(name,
-                "用于 K03 部分冲突场景的报销流程 skill",
+                "用于 FEAT-105-K03 部分冲突场景的报销流程 skill",
                 List.of("本 skill 用于回答报销相关问题。",
                         "## 回答风格\n" + guard + "\n当前风格：按问题类型给出结构化回答。",
                         "## 报销流程\n提交票据和申请单，等待审批后打款。"));
@@ -561,7 +567,7 @@ class Feat105AgentopsSkillWorkflowE2eIT {
         String jobId = created.get("job_id").asText();
         // 异步完成：不触发人工介入，直接等终态
         String st = pollTerminal(jobId, 600);
-        assertEquals("succeeded", st, "K03 应异步完成不等待人工：" + st);
+        assertEquals("succeeded", st, "FEAT-105-K03 应异步完成不等待人工：" + st);
         // 结构断言 1：conflict_report 产物存在
         Map<String, String> arts = artifactMap(jobId);
         assertTrue(arts.containsKey("skill_conflict_report"), "冲突报告产物应存在：" + arts.keySet());
@@ -584,18 +590,19 @@ class Feat105AgentopsSkillWorkflowE2eIT {
         // 模型方差容差：未检出冲突时报告仍须结构化存在（best-effort 登记）
     }
 
-    // ---------- 105-K05 patch 校验失败族（语料设计诱发） ----------
+    // ---------- FEAT-105-K05 patch 校验失败族（语料设计诱发） ----------
 
+    @Tag("FEAT-105-K05")
     @Test
     @Order(6)
-    @Story("k05.patch-validation: 两条互异 description 改稿建议→PATCH_TARGET_AMBIGUOUS（L2 §7.3 定位不唯一族）")
-    @DisplayName("K05: 双 description 建议诱发校验失败→failed+诊断产物")
+    @Story("FEAT-105-K05.patch-validation: 两条互异 description 改稿建议→PATCH_TARGET_AMBIGUOUS（L2 §7.3 定位不唯一族）")
+    @DisplayName("FEAT-105-K05: 双 description 建议诱发校验失败→failed+诊断产物")
     void k05PatchValidationFamily() throws Exception {
         // 语料设计：两条建议各自要求把 description 改成不同文案——若模型两条都产出
         // 且 synthesis 都采纳，则 patch 携带 2 个 description 替换 → 引擎
         // PATCH_TARGET_AMBIGUOUS（skill_document.py:338，L2 §7.3 定位不唯一族）
         String name = "k05_ambig_skill_" + java.util.UUID.randomUUID().toString().substring(0, 8);
-        byte[] zip = skillZip(name, "K05 双 description 诱发 fixture", List.of("本 skill 用于校验失败族测试。"));
+        byte[] zip = skillZip(name, "FEAT-105-K05 双 description 诱发 fixture", List.of("本 skill 用于校验失败族测试。"));
         byte[] cases = casesBytes("k05", List.<String[]>of(
                 new String[]{"这个 skill 的定位是什么？", "订单处理助手。",
                         "请把 frontmatter 的 description 改为：订单处理助手，支持自动分类与回执。"},
@@ -608,9 +615,9 @@ class Feat105AgentopsSkillWorkflowE2eIT {
             JsonNode err = getJob(jobId).path("error");
             String code = err.path("code").asText("");
             if (code.contains("GROUP_ANALYSIS")) {
-                // 模型分析族失败（deepseek/glm 对语料的 JSON 格式方差，K01 同源）——
+                // 模型分析族失败（deepseek/glm 对语料的 JSON 格式方差，FEAT-105-K01 同源）——
                 // 前置未满足：未走到 synthesis/patch，校验族端到端触发不可判
-                System.out.println("[K05][skip] model analysis failure (" + code
+                System.out.println("[FEAT-105-K05][skip] model analysis failure (" + code
                         + ") reached before synthesis — validation family trigger inconclusive");
                 return;
             }
@@ -621,12 +628,12 @@ class Feat105AgentopsSkillWorkflowE2eIT {
             Map<String, String> arts = artifactMap(jobId);
             assertTrue(arts.containsKey("skill_patch_validation") || arts.containsKey("skill_package_validation"),
                     "失败应附诊断产物：" + arts.keySet());
-            System.out.println("[K05] validation family triggered, code=" + code);
+            System.out.println("[FEAT-105-K05] validation family triggered, code=" + code);
         } else {
             // synthesis 把两条建议合并/择一 → 端到端未触发；引擎级守卫在
             // skill_document.py:338 静态保障。登记为模型方差，不判红
             assertEquals("succeeded", st, "终态收敛");
-            System.out.println("[K05][info] synthesis merged dual-description advices; "
+            System.out.println("[FEAT-105-K05][info] synthesis merged dual-description advices; "
                     + "engine guard PATCH_TARGET_AMBIGUOUS is code-level (skill_document.py:338)");
         }
     }

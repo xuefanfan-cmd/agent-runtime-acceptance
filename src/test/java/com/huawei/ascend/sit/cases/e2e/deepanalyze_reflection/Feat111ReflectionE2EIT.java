@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-111 反思线端到端（真实上游轨道：反思模型=真模型，L1 明文）——F111-01/02。
+ * FEAT-111 反思线端到端（真实上游轨道：反思模型=真模型，L1 明文）——FEAT-111-A01、FEAT-111-A02。
  *
  * <p><b>判据（实现前已读 SUT 源码固化）：</b></p>
  * <ul>
@@ -151,7 +151,7 @@ class Feat111ReflectionE2EIT {
         return s.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
-    /* ==================== F111-01 失败反思成功（真模型） ==================== */
+    /* ==================== FEAT-111-A01 失败反思成功（真模型） ==================== */
 
     /**
      * <b>blocked·产品候选发现（run-30/31 源码＋日志级实证）：</b>business_failure 工具调用在
@@ -162,13 +162,14 @@ class Feat111ReflectionE2EIT {
      * SettingsGate 类已随 settings 门移除删除——DV-111-01 撤销）。恢复条件＝
      * 产品修复或提供可用的业务失败构造面。提单需用户授权，材料已备。
      */
-    /* ==================== F111-01 转正（2026-11-19）：#671 已 closed（修复 312e81164 ⊆ r3 基线），
+    /* ==================== FEAT-111-A01 转正（2026-11-19）：#671 已 closed（修复 312e81164 ⊆ r3 基线），
      * 原 abort 桩前提消失——business_failure 构造走「stub tool 调用→actrule ask 挂起→/answer 允许→
      * DaBusinessOutcomeRail（per-Task，#671 修复）→终态 business_failure→复盘触发」路径。 ==================== */
 
+    @Tag("FEAT-111-A01")
     @Test
-    @Story("F111-01: 失败后唯一受控复盘（business_failure 终态轨——#671 修复后转 runnable）")
-    @DisplayName("F111-01: business_failure 终态触发唯一复盘")
+    @Story("FEAT-111-A01: 失败后唯一受控复盘（business_failure 终态轨——#671 修复后转 runnable）")
+    @DisplayName("FEAT-111-A01: business_failure 终态触发唯一复盘")
     void businessFailureTriggersReflection() throws Exception {
         com.huawei.ascend.sit.config.TestConfig cfg = com.huawei.ascend.sit.config.TestConfig.load();
         ModelStubServer stub = new ModelStubServer();
@@ -247,7 +248,7 @@ class Feat111ReflectionE2EIT {
                     "NOT_OBSERVED 登记——business_failure 触发复盘语义面待设计裁决（rail 路径 completed 收口，"
                             + "terminalStatus=failed 不可达；实测证据 run-10b，呈报 #671 关单后增量）");
 
-            // F111-01 主断言：失败后唯一受控复盘（成功收口）
+            // FEAT-111-A01 主断言：失败后唯一受控复盘（成功收口）
             List<ReflectionRecord> records = DaReflectionCostSupport.await(java.time.Duration.ofSeconds(20),
                     Duration.ofMillis(300), () -> !DaReflectionCostSupport.recordsForSession(session).isEmpty())
                     ? DaReflectionCostSupport.recordsForSession(session) : java.util.List.of();
@@ -258,7 +259,7 @@ class Feat111ReflectionE2EIT {
                 Thread.sleep(300);
             }
             assertThat(stub.reflectionCalls()).as("恰一次反思 provider 请求").isEqualTo(1);
-            Allure.addAttachment("F111-01 转正证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A01 转正证据", "text/plain",
                     "session=" + session + " record=" + records.get(0)
                             + " reflectionCalls=" + stub.reflectionCalls()
                             + "（#671 修复后 business_failure 终态轨——abort 桩转正 2026-11-19）");
@@ -281,11 +282,12 @@ class Feat111ReflectionE2EIT {
         }
     }
 
-    /* ==================== F111-02 触发排除面（真模型） ==================== */
+    /* ==================== FEAT-111-A02 触发排除面（真模型） ==================== */
 
+    @Tag("FEAT-111-A02")
     @Test
-    @Story("F111-02: 成功任务零反思动作——无处置记录、记忆不增")
-    @DisplayName("F111-02a: 成功终态零反思")
+    @Story("FEAT-111-A02: 成功任务零反思动作——无处置记录、记忆不增")
+    @DisplayName("FEAT-111-A02: 成功终态零反思")
     void successTaskProducesNoReflection() throws Exception {
         String session = "sess-f111-02a-" + System.nanoTime();
         Map<String, Object> run = runTask(session, "请直接回答：1+1 等于几？不要调用任何工具。");
@@ -296,12 +298,13 @@ class Feat111ReflectionE2EIT {
         assertThat(quiet).as("成功任务不得产生任何处置记录").isFalse();
         assertThat(memory.writes().stream().filter(w -> session.equals(w.sessionId())).count())
                 .as("成功任务零记忆写入").isZero();
-        Allure.addAttachment("F111-02a 证据", "text/plain", "session=" + session);
+        Allure.addAttachment("FEAT-111-A02 证据", "text/plain", "session=" + session);
     }
 
+    @Tag("FEAT-111-A02")
     @Test
-    @Story("F111-02: 用户取消零反思动作")
-    @DisplayName("F111-02b: 用户取消零反思")
+    @Story("FEAT-111-A02: 用户取消零反思动作")
+    @DisplayName("FEAT-111-A02: 用户取消零反思")
     void cancelledTaskProducesNoReflection() throws Exception {
         String session = "sess-f111-02b-" + System.nanoTime();
         // 长任务给取消留窗口：流式读取 start 帧 → /cancel → 读到 EOF
@@ -348,15 +351,16 @@ class Feat111ReflectionE2EIT {
         assertThat(quiet).as("取消任务不得产生任何处置记录").isFalse();
         assertThat(memory.writes().stream().filter(w -> session.equals(w.sessionId())).count())
                 .as("取消任务零记忆写入").isZero();
-        Allure.addAttachment("F111-02b 证据", "text/plain", "session=" + session + " taskId=" + taskIdRef);
+        Allure.addAttachment("FEAT-111-A02 证据", "text/plain", "session=" + session + " taskId=" + taskIdRef);
     }
 
     /** 取消用例捕获的 taskId（lambda 捕获需要可变槽位）。 */
     private static volatile String taskIdRef;
 
+    @Tag("FEAT-111-A02")
     @Test
-    @Story("F111-02: 准入拒绝零反思动作")
-    @DisplayName("F111-02c: 会话忙准入拒绝零反思")
+    @Story("FEAT-111-A02: 准入拒绝零反思动作")
+    @DisplayName("FEAT-111-A02: 会话忙准入拒绝零反思")
     void busyAdmissionProducesNoReflection() throws Exception {
         String session = "sess-f111-02c-" + System.nanoTime();
         ExecutorService pool = Executors.newFixedThreadPool(2);
@@ -385,13 +389,14 @@ class Feat111ReflectionE2EIT {
         assertThat(quiet).as("准入拒绝面零处置记录").isFalse();
         assertThat(memory.writes().stream().filter(w -> session.equals(w.sessionId())).count())
                 .as("准入拒绝面零记忆写入").isZero();
-        Allure.addAttachment("F111-02c 证据", "text/plain",
+        Allure.addAttachment("FEAT-111-A02 证据", "text/plain",
                 "session=" + session + " codes=" + codes);
     }
 
+    @Tag("FEAT-111-A02")
     @Test
-    @Story("F111-02: 待答→恢复成功（ask_user→/answer 完成任务）零反思动作")
-    @DisplayName("F111-02e: 待答恢复成功零反思")
+    @Story("FEAT-111-A02: 待答→恢复成功（ask_user→/answer 完成任务）零反思动作")
+    @DisplayName("FEAT-111-A02: 待答恢复成功零反思")
     void resumedAfterAnswerProducesNoReflection() throws Exception {
         String session = "sess-f111-02e-" + System.nanoTime();
         String input = "请使用 write_file 工具创建文件 f111-02e-" + System.nanoTime()
@@ -461,7 +466,7 @@ class Feat111ReflectionE2EIT {
         assertThat(anyRecord).as("恢复成功（COMPLETED 非六类失败）零处置记录").isFalse();
         assertThat(memory.writes().stream().filter(w -> session.equals(w.sessionId())).count())
                 .as("恢复成功零记忆写入").isZero();
-        Allure.addAttachment("F111-02e 证据", "text/plain",
+        Allure.addAttachment("FEAT-111-A02 证据", "text/plain",
                 "session=" + session + " taskId=" + taskId + " 帧数=" + collected.size());
     }
 }

@@ -4,6 +4,7 @@ feature_id: FEAT-111
 document_type: test-design
 status: draft
 automation_status: design-only
+testplan_sha256: 318e8034c558d8d5b331a8c40c7ed56135192e6e632ae306fa95d31f37bacbe3
 feature_source: docs develop/02-features/FEAT-111-trajectory-reflection-and-cost-tracking.md @fe5ef25f（sha256 9688541e…）
 l2_source: docs develop/03-architecture/L2-Low-Level-Design/deepanalyze/FEAT-111-trajectory-reflection-and-cost-tracking.md @66068d0b（sha256 88d17788…）
 requirement_preview: ./FEAT-109-110-111-需求与测试预览.md
@@ -20,7 +21,7 @@ updated: 2026-11-16
 - 关键链路：任务最终 failed → TerminalFact 分类（六类失败）→ 反思调度（反思仅受宿主开关 `reflection.enabled` 控制；记忆写入另受「显式单租户声明 + default-user 身份」双门）→ 模型选编码 → 固定文本写 agent_memory → da_reflection_result 唯一处置记录；并行地，全执行体 usage → 判定（缺失/非法/未知价/计价）→ OTel 指标。
 - 本期测试：①触发面精确性（六类失败 vs 成功/取消/恢复成功/待答）；②至多一次；③lessonCode 受控；④记忆写入双门矩阵；⑤有界与主链隔离；⑥usage 四态判定与缓存公式；⑦指标容量/回收/溢出；⑧金丝雀。
 - 本期不测：成功任务反思、持久化队列、多币种账单、缓存写入分项、DFX-001 策略修改（OUT）。
-- 未决影响（2026-11-17 复审裁决落定，PR !514）：**OTLP 最终增量 L1 不降级**——正常 Collector 可用时回收前最后一笔有效增量不得静默丢失；F111-16 增加受控接收端硬断言（构造回收前最后一次增量、确认接收端实际收到后方允许序列消失），实现/设计未具备前该子面标 **blocked**（不写成 runnable 不在断言）。**F111-11/13 阻塞原因更正**：core !508 已合 develop（响应 model 与流式 cached-input 源码供给落地）——等待项改为「含修复的制品及 DA 联调验证」，blocked 不变。DV-111-07 撤销（!1181 后三路径统一 request_fallback——r3 已实证成员序列带 fallback 标签，TeamAttributionIT 判据已同步）。原 DV-111-01/02/03 撤销（settings 门随 !1181 移除、L1 `fe5ef25f` 明文）；DV-111-04/05 维持；DV-111-06 改口径「上游字段级供给未就绪分区」。
+- 未决影响（2026-11-17 复审裁决落定，PR !514）：**OTLP 最终增量 L1 不降级**——正常 Collector 可用时回收前最后一笔有效增量不得静默丢失；FEAT-111-A16 增加受控接收端硬断言（构造回收前最后一次增量、确认接收端实际收到后方允许序列消失），实现/设计未具备前该子面标 **blocked**（不写成 runnable 不在断言）。**FEAT-111-A11、FEAT-111-A13 阻塞原因更正**：core !508 已合 develop（响应 model 与流式 cached-input 源码供给落地）——等待项改为「含修复的制品及 DA 联调验证」，blocked 不变。DV-111-07 撤销（!1181 后三路径统一 request_fallback——r3 已实证成员序列带 fallback 标签，TeamAttributionIT 判据已同步）。原 DV-111-01/02/03 撤销（settings 门随 !1181 移除、L1 `fe5ef25f` 明文）；DV-111-04/05 维持；DV-111-06 改口径「上游字段级供给未就绪分区」。
 - 详细预览：[需求预览](./FEAT-109-110-111-需求与测试预览.md) §1C；范围卡 §5。
 - 输入成熟度：mixed；正式收口以正式制品为准。
 - 用户理解确认：`confirmed`（2026-11-16 用户确认评审修订版；此前 pending）
@@ -56,34 +57,35 @@ updated: 2026-11-16
 <!-- coverage:scenarios:start -->
 | 用例 ID | 场景（对齐出口） | 计划验证方式 | Oracle 口径 |
 |---|---|---|---|
-| F111-01 | 出口1 失败反思成功：双门满足（reflection.enabled 开 + 显式单租户声明 + default-user 身份）→ 主任务先原 failed 终态；唯一 succeeded 处置带 taskId/sessionId/memoryId；memoryId 对应非空 lesson_learned 固定文本；自由文本未入库 | e2e | L1 出口1/§3.1；L2 §7.2 |
-| F111-02 | 出口2 触发排除面：成功/待答/工具中断后恢复成功/用户取消/准入拒绝 → 反思模型零调用、记忆行数不增、无处置记录（或按 L2：非六类失败"不动作"） | e2e | L1 出口2/§5.1.1；L2 §3.1 六类失败白名单 |
-| F111-03 | 出口3 至多一次：按 provider 请求计数≤1；反思失败不重试不递归；唯一 outcome=failed 处置含身份字段 | e2e | L1 出口3/§5.1.4；L2 §1.2（CAS）；maxRetries=0 |
-| F111-04 | 出口4 有界与隔离：反思模型/agent_memory 挂起 → 排队+调用+写入在 timeout 内释放并留唯一 timeout 处置；主任务原状态/错误码不变 | e2e | L1 出口4/§5.1.6；L2 §3.2（~~DV-111-03 settings 挂起面~~ 已随 settings 门移除撤销） |
-| F111-05 | 出口5 资源边界：并发失败超队列 → 全部主任务正常收尾+超限唯一 dropped；enabled=false → 唯一 disabled 零 IO；输入超 max-diagnostic-input-chars → 不发请求不写记忆唯一 failed；输出超 max-lesson-chars 同 failed；非法配置启动失败指出键名 | e2e+启动验证 | L1 出口5/§5.1.9；L2 §6.2（~~DV-111-01/02 disabled 细分两 reason~~ 已随 settings 门移除撤销，唯一 disabled 态） |
-| F111-06 | 出口6 金丝雀：原文/工具结果/配置埋敏感语料 → 反思输入只含结构化字段（instruction/lessonCodes/errorFacts 五字段）；新增记忆仅允许列表固定文本；处置记录与指标无金丝雀（taskId/sessionId 除外） | e2e+日志取证 | L1 出口6/§5.1.3；L2 §3.2 诊断输入字段清单 |
-| F111-07 | 出口7 同码两任务复用 memoryId，各 taskId 独立 succeeded 记录；不用全局 list 前 50/物理行数替代 | e2e | L1 出口7/§5.1.3 |
-| F111-08 | 出口8 记忆写入双门三态：未声明+default-user / 缺失空白身份无声明 / 非 default-user → 唯一 skipped 不读写全局记忆；reflection.enabled 控制反思本体；声明+default-user 才写（L1 §2.5.2 现行） | e2e | L1 出口8/§5.1.2 双门矩阵（DV-111-02 撤销） |
-| F111-09 | 出口9 全执行体归属：主/成员/团队/并行委托/技能子 Agent/反思 usage 全归原 mainTaskId/sessionId+purpose 正确；主任务 done 后迟到委托不改挂下一任务；按任务求和=各执行体之和 | e2e | L1 出口9/§5.1.5；L2 §3.4 归属矩阵；**DV-111-04**：无锚静默不采样（无 missing/overflow 信号）——负向面按"无指标"断言 |
-| F111-10 | 出口10 缓存公式精确值：input=1000/cached=200/output=500 × 价目 1/0.25/2 → 0.00185 USD；两任务/两会话聚合 0.00370/0.00740；token 分项精确、total 不重复计数 | integration（受控 usage） | L1 出口10/§3.3；**Q2 待确认**：执行体形态（确定性执行体骨架保留）；**Q4 待前置**：cached_input 流式来源未闭环（L2 §1.3.5）——该分栏标待前置 |
-| F111-11 | 出口11 多模型计价：三路径统一按请求模型计价并标 `request_fallback`；真实响应模型归因待 core #277 上游供给（blocked 不冒充）；FEAT-113 切换不串价（快照解析，L2 §3.3） | integration | L1 出口11；DV-111-07 撤销（!1181 统一 request_fallback） |
-| F111-12 | 出口12 判定顺序（按来源拆分）：主路径受控注入验 missing/invalid/unknown_price 四态不混淆、字段在场的真实 0 不误报 missing；成员/反思字段级供给未就绪分区单独记录（压 0 只记录不作通过依据） | integration | L1 出口12/§3.3；L2 §3.5；DV-111-06 改口径（上游字段级供给未就绪，待上游后四态开跑） |
-| F111-13 | 出口13 流式缓存计价 → **blocked·待前置**（#277 流式 cached-input 未交付；L2 §7.2 明示不得把 cache=0 当通过） | — | L1 出口13；恢复条件=#277 |
-| F111-14 | 出口14 十进制与容差：声明范围内微额与累计按 max(1e-12, abs·1e-9)；不出现单调用舍入为 0；范围外不承诺 | integration | L1 出口14/§3.4；L2 §5.4（BigDecimal、profile=SHA-256 前 16hex） |
-| F111-15 | 出口15 采样率故障面：trace sample rate=0 及各档配置 → 成本指标按配置采样、任务不被拖垮 | e2e | L1 出口15/§5.1.5；L2 §3.7（两层调度） |
-| F111-15b | 评审补充：Collector 故障面——OTLP 接收端关闭/不可达 → 采集失败不影响业务、任务照常完成 | e2e | L1 出口15；两故障面独立断言（评审要求，防互相遮蔽） |
-| F111-16 | 出口16 指标基数有界：大量不同 taskId/sessionId → 序列/内存保持上界；容量满丢新增量、有界 overflow 计数不混任务；过期回收（idle 10m）生效；回收后同键迟到重开 WARN | integration（受控高频写入） | L1 出口16/§5.1.5/§5.1.7；L2 §3.6；**DV-111-05**：overflow 实例级 Resource 身份未建立 → D3 归因半句标 blocked；**meter 最终增量送达确认单列待决设计项**（评审三），不在本期断言 |
-| F111-18 | DV-111-08/09/10 留档面：currency 不参与计算、reconcile_diff 不生成（书面说明）、指标 unit 不设 | 观察 | 留档 non-gating |
-| F111-19 | L1 §5.1.4 负向钉：进程退出前未执行的反思允许丢弃、不补跑（重启后无补跑、无跨重启 exactly-once） | e2e | L1 §5.1.4/OUT「持久化反思队列」；依赖 SUT 重启基建（与 F110-15 同源，B-04）——对账表缺口 #6 |
-| F111-20 | 六类失败正向触发补全：INPUT_REJECTED（准入拒绝失败终态）与 GUARDRAIL_DENIED（护栏拒绝后任务失败终态，经 109 联动构造）各自触发反思且排除面为零调用 | e2e | L1 §2 失败触发行 + L2 §7.1「INPUT_REJECTED/GUARDRAIL_DENIED 调度…需补」——对账表缺口 #5；GUARDRAIL_DENIED 为 109×111 跨特性交界用例 |
+| FEAT-111-A01 | 出口1 失败反思成功：双门满足（reflection.enabled 开 + 显式单租户声明 + default-user 身份）→ 主任务先原 failed 终态；唯一 succeeded 处置带 taskId/sessionId/memoryId；memoryId 对应非空 lesson_learned 固定文本；自由文本未入库 | e2e | L1 出口1/§3.1；L2 §7.2 |
+| FEAT-111-A02 | 出口2 触发排除面：成功/待答/工具中断后恢复成功/用户取消/准入拒绝 → 反思模型零调用、记忆行数不增、无处置记录（或按 L2：非六类失败"不动作"） | e2e | L1 出口2/§5.1.1；L2 §3.1 六类失败白名单 |
+| FEAT-111-A03 | 出口3 至多一次：按 provider 请求计数≤1；反思失败不重试不递归；唯一 outcome=failed 处置含身份字段 | e2e | L1 出口3/§5.1.4；L2 §1.2（CAS）；maxRetries=0 |
+| FEAT-111-A04 | 出口4 有界与隔离：反思模型/agent_memory 挂起 → 排队+调用+写入在 timeout 内释放并留唯一 timeout 处置；主任务原状态/错误码不变 | e2e | L1 出口4/§5.1.6；L2 §3.2（~~DV-111-03 settings 挂起面~~ 已随 settings 门移除撤销） |
+| FEAT-111-A05 | 出口5 资源边界：并发失败超队列 → 全部主任务正常收尾+超限唯一 dropped；enabled=false → 唯一 disabled 零 IO；输入超 max-diagnostic-input-chars → 不发请求不写记忆唯一 failed；输出超 max-lesson-chars 同 failed；非法配置启动失败指出键名 | e2e+启动验证 | L1 出口5/§5.1.9；L2 §6.2（~~DV-111-01/02 disabled 细分两 reason~~ 已随 settings 门移除撤销，唯一 disabled 态） |
+| FEAT-111-A06 | 出口6 金丝雀：原文/工具结果/配置埋敏感语料 → 反思输入只含结构化字段（instruction/lessonCodes/errorFacts 五字段）；新增记忆仅允许列表固定文本；处置记录与指标无金丝雀（taskId/sessionId 除外） | e2e+日志取证 | L1 出口6/§5.1.3；L2 §3.2 诊断输入字段清单 |
+| FEAT-111-A07 | 出口7 同码两任务复用 memoryId，各 taskId 独立 succeeded 记录；不用全局 list 前 50/物理行数替代 | e2e | L1 出口7/§5.1.3 |
+| FEAT-111-A08 | 出口8 记忆写入双门三态：未声明+default-user / 缺失空白身份无声明 / 非 default-user → 唯一 skipped 不读写全局记忆；reflection.enabled 控制反思本体；声明+default-user 才写（L1 §2.5.2 现行） | e2e | L1 出口8/§5.1.2 双门矩阵（DV-111-02 撤销） |
+| FEAT-111-A09 | 出口9 全执行体归属：主/成员/团队/并行委托/技能子 Agent/反思 usage 全归原 mainTaskId/sessionId+purpose 正确；主任务 done 后迟到委托不改挂下一任务；按任务求和=各执行体之和 | e2e | L1 出口9/§5.1.5；L2 §3.4 归属矩阵；**DV-111-04**：无锚静默不采样（无 missing/overflow 信号）——负向面按"无指标"断言 |
+| FEAT-111-A10 | 出口10 缓存公式精确值：input=1000/cached=200/output=500 × 价目 1/0.25/2 → 0.00185 USD；两任务/两会话聚合 0.00370/0.00740；token 分项精确、total 不重复计数 | integration（受控 usage） | L1 出口10/§3.3；**Q2 待确认**：执行体形态（确定性执行体骨架保留）；**Q4 待前置**：cached_input 流式来源未闭环（L2 §1.3.5）——该分栏标待前置 |
+| FEAT-111-A11 | 出口11 多模型计价：三路径统一按请求模型计价并标 `request_fallback`；真实响应模型归因待 core #277 上游供给（blocked 不冒充）；FEAT-113 切换不串价（快照解析，L2 §3.3） | integration | L1 出口11；DV-111-07 撤销（!1181 统一 request_fallback） |
+| FEAT-111-A12 | 出口12 判定顺序（按来源拆分）：主路径受控注入验 missing/invalid/unknown_price 四态不混淆、字段在场的真实 0 不误报 missing；成员/反思字段级供给未就绪分区单独记录（压 0 只记录不作通过依据） | integration | L1 出口12/§3.3；L2 §3.5；DV-111-06 改口径（上游字段级供给未就绪，待上游后四态开跑） |
+| FEAT-111-A13 | 出口13 流式缓存计价 → **blocked·待前置**（#277 流式 cached-input 未交付；L2 §7.2 明示不得把 cache=0 当通过） | — | L1 出口13；恢复条件=#277 |
+| FEAT-111-A14 | 出口14 十进制与容差：声明范围内微额与累计按 max(1e-12, abs·1e-9)；不出现单调用舍入为 0；范围外不承诺 | integration | L1 出口14/§3.4；L2 §5.4（BigDecimal、profile=SHA-256 前 16hex） |
+| FEAT-111-A15 | 出口15 采样率故障面：trace sample rate=0 及各档配置 → 成本指标按配置采样、任务不被拖垮 | e2e | L1 出口15/§5.1.5；L2 §3.7（两层调度） |
+| FEAT-111-A17 | 评审补充：Collector 故障面——OTLP 接收端关闭/不可达 → 采集失败不影响业务、任务照常完成 | e2e | L1 出口15；两故障面独立断言（评审要求，防互相遮蔽） |
+| FEAT-111-A16 | 出口16 指标基数有界：大量不同 taskId/sessionId → 序列/内存保持上界；容量满丢新增量、有界 overflow 计数不混任务；过期回收（idle 10m）生效；回收后同键迟到重开 WARN | integration（受控高频写入） | L1 出口16/§5.1.5/§5.1.7；L2 §3.6；**DV-111-05**：overflow 实例级 Resource 身份未建立 → D3 归因半句标 blocked；**meter 最终增量送达确认单列待决设计项**（评审三），不在本期断言 |
+| FEAT-111-A18 | DV-111-08/09/10 留档面：currency 不参与计算、reconcile_diff 不生成（书面说明）、指标 unit 不设 | 观察 | 留档 non-gating |
+| FEAT-111-A19 | L1 §5.1.4 负向钉：进程退出前未执行的反思允许丢弃、不补跑（重启后无补跑、无跨重启 exactly-once） | e2e | L1 §5.1.4/OUT「持久化反思队列」；依赖 SUT 重启基建（与 FEAT-110-A15 同源，B-04）——对账表缺口 #6 |
+| FEAT-111-A20 | 六类失败正向触发补全：INPUT_REJECTED（准入拒绝失败终态）与 GUARDRAIL_DENIED（护栏拒绝后任务失败终态，经 109 联动构造）各自触发反思且排除面为零调用 | e2e | L1 §2 失败触发行 + L2 §7.1「INPUT_REJECTED/GUARDRAIL_DENIED 调度…需补」——对账表缺口 #5；GUARDRAIL_DENIED 为 109×111 跨特性交界用例 |
+| FEAT-111-A21 | 任务 T 固定模型配置 A，切到 B 并确认新任务使用 B；让 T 失败，从关联请求验证其反思仍用 A | e2e，待实现 | 特性档 §1.2、§3.1；L2 §3.3；必须分别取到新任务 B 与 T 的反思 A 两份证据 |
 <!-- coverage:scenarios:end -->
 
 ### 4.1 未承接与降级条目
 
-- F111-13 blocked（#277）；F111-09(无锚负向)/12 字段级分区 partial；F111-16 D3 归因半句 blocked + meter 送达确认待决。
-- ~~F111-04 settings 挂起面 partial~~ 已撤销（settings 门移除）；~~F111-17~~ 已删除（DV-111-01 撤销）。
-- **2026-11-09 裁决落定**：F111-10 双轨批准（确定性执行体验精确数值 + 真实上游验真实性）→ 骨架转 runnable。
-- 范围卡 §4.4 唯一未承接项（workflow/team/delegate/skill 的 mainTaskId 传递矩阵细节）→ F111-09 以黑盒"归原任务"断言承接主面，内部传递矩阵不承接（等 L2 补）。
+- FEAT-111-A13 blocked（#277）；FEAT-111-A09(无锚负向)/12 字段级分区 partial；FEAT-111-A16 D3 归因半句 blocked + meter 送达确认待决。
+- ~~FEAT-111-A04 settings 挂起面 partial~~ 已撤销（settings 门移除）；~~F111-17~~ 已删除（DV-111-01 撤销）。
+- **2026-11-09 裁决落定**：FEAT-111-A10 双轨批准（确定性执行体验精确数值 + 真实上游验真实性）→ 骨架转 runnable。
+- 范围卡 §4.4 唯一未承接项（workflow/team/delegate/skill 的 mainTaskId 传递矩阵细节）→ FEAT-111-A09 以黑盒"归原任务"断言承接主面，内部传递矩阵不承接（等 L2 补）。
 
 ## 5. 端到端场景
 
@@ -93,7 +95,7 @@ updated: 2026-11-16
 
 ## 6. 详细用例（关键判定规则）
 
-### F111-01 失败反思成功
+### FEAT-111-A01 失败反思成功
 
 - 可执行性/优先级：runnable / P0
 - Oracle 来源：L1 出口 1 + §3.1；L2 §2.1/§2.2/§7.2
@@ -103,7 +105,7 @@ updated: 2026-11-16
 - INCONCLUSIVE：模型输出自由文本/未知码 → 宿主应 failed（lesson_uncontrolled）——此时 outcome=failed 属**实现正确行为**，不是产品缺陷也不是 INCONCLUSIVE；判 INCONCLUSIVE 仅当 provider 请求本身未发生且无法归因
 - 自动化：`Feat111ReflectionE2EIT` / @Story("reflection.success: 失败后唯一受控复盘")
 
-### F111-10 缓存计价精确值（受控 usage）
+### FEAT-111-A10 缓存计价精确值（受控 usage）
 
 - Oracle 来源：L1 出口 10 + §3.3 公式；L2 §3.5/§5.4
 - Given：价目配置（1/0.25/2 USD/M）；执行体形态=待 Q2（骨架按确定性执行体设计）
@@ -118,7 +120,7 @@ updated: 2026-11-16
 |---|---|---|---|---|
 | 受控 OTLP HTTP 接收端 | 六指标取证 | 测试进程内 HTTP server（OTLP/HTTP proto 或 JSON） | 无 | 待用户确认（先例 DaCostOtlpExportChannelTest 形态） |
 | 失败构造语料（六类） | 触发面 | 真模型+必败工具/不可达端点等 | 无 | 执行期细化 |
-| 受控 usage 注入手段 | F111-10/12/14 | 确定性执行体（**2026-11-09 用户已批准双轨**：装配方提供，不属 Mock LLM）+ 真实上游补跑 | 涉及执行体落位（测试侧装配方提供） | 已授权 |
+| 受控 usage 注入手段 | FEAT-111-A10、FEAT-111-A12、FEAT-111-A14 | 确定性执行体（**2026-11-09 用户已批准双轨**：装配方提供，不属 Mock LLM）+ 真实上游补跑 | 涉及执行体落位（测试侧装配方提供） | 已授权 |
 | 批次制品构建 | 全部 | 源码构建（成本模块 agent-core-ext-llm-cost 在 solution 仓内） | 隔离 m2repo | 执行阶段 |
 
 ## 8. 自动化落点与精确执行规划
@@ -129,7 +131,7 @@ updated: 2026-11-16
 
 ## 9. 状态汇总与退出标准
 
-- 可执行性：runnable 主体；partial=F111-10(形态待定)/12(上游分区)；blocked=F111-13、F111-16 D3 半句 + meter 送达确认待决。
+- 可执行性：runnable 主体；FEAT-111-A21 待实现；partial=FEAT-111-A10(形态待定)/12(上游分区)；blocked=FEAT-111-A13、FEAT-111-A16 D3 半句 + meter 送达确认待决。
 - 退出标准：21 能力行 + 16 出口逐条承接；settings 分支已移除、门控按 L1 双门；#277 前置项维持待前置不洗白；meter 最终增量送达确认单列待决设计项。
 
 ## 10. 负结论归因记录
@@ -141,6 +143,6 @@ updated: 2026-11-16
 ## 最小可执行例子
 
 - 机制 A（反思链）：输入声明=必败工具任务 → 可观察=da_reflection_result+agent_memory 行+主任务终态 → 证据=SSE dump+日志检索+HTTP 应答。
-  故障与主断言：若主任务被反思阻塞（终态延迟）或出现第二条 provider 请求，F111-01/03 主断言应失败。
+  故障与主断言：若主任务被反思阻塞（终态延迟）或出现第二条 provider 请求，FEAT-111-A01、FEAT-111-A03 主断言应失败。
 - 机制 B（计价链）：输入声明=受控 usage+价目表 → 可观察=OTLP 指标名/值/属性 → 证据=接收端 dump。
-  故障与主断言：若缺价调用产生 0 USD 而非 unknown_price，F111-12 主断言应失败。
+  故障与主断言：若缺价调用产生 0 USD 而非 unknown_price，FEAT-111-A12 主断言应失败。

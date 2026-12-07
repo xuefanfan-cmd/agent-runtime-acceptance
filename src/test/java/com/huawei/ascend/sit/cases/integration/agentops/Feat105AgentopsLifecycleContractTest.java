@@ -40,14 +40,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 真实模型 GEPA 流程），加本类现场构造的 queued/cancelled 任务。全部断言为 wire 契约，
  * 不 Mock LLM。</p>
  *
- * <p>覆盖场景（细档 ID）：105-P15 终态隐藏语义；105-P09b 隐藏不释放幂等；105-P11-lite
- * queued 取消收敛（造终态+取消幂等）；105-P17 跨类型隔离；105-P16 凭证三面脱敏
- * （详情/产物/事件；日志面由批次收尾抽查承载）；105-B01 target-probe 三连（成功/集合缺失/
- * SSRF 拒绝）+105-N02 环境标签不拒绝；105-B14 动作负向契约（终态产物未就绪/未知类型/跨类型）；
- * 105-K08 review append-only（裁决解锁后计门禁）。</p>
+ * <p>覆盖场景（细档 ID）：FEAT-105-P15 终态隐藏语义；105-P09b 隐藏不释放幂等；FEAT-105-P11-lite
+ * queued 取消收敛（造终态+取消幂等）；FEAT-105-P17 跨类型隔离；FEAT-105-P16 凭证三面脱敏
+ * （详情/产物/事件；日志面由批次收尾抽查承载）；FEAT-105-B01 target-probe 三连（成功/集合缺失/
+ * SSRF 拒绝）+FEAT-105-N02 环境标签不拒绝；FEAT-105-B14 动作负向契约（终态产物未就绪/未知类型/跨类型）；
+ * FEAT-105-K08 review append-only（裁决解锁后计门禁）。</p>
  *
  * <p>已知环境事实：网关无 embedding 模型（GAP-105-EMBED）→ knowledge 正向闭环
- * （B02/B11/B12/B13 成功路径）blocked，本类只测失败/终态路径。Oracle：FEAT-105@main:961a6a45
+ * （FEAT-105-B02/FEAT-105-B11/FEAT-105-B12/FEAT-105-B13 成功路径）blocked，本类只测失败/终态路径。Oracle：FEAT-105@main:961a6a45
  * §5.1.6/§5.1.7；L2-knowledge §2.2/§2.6/§3.5；Prompt L2 §2.4–2.5；docs#55 裁决记录。</p>
  */
 @Tags({@Tag("integration"), @Tag("agent-ops"), @Tag("feat-105")})
@@ -206,14 +206,15 @@ class Feat105AgentopsLifecycleContractTest {
         return JSON.readTree(r.body());
     }
 
-    // ---------- fixture：queued → cancelled 终态（P11-lite） ----------
+    // ---------- fixture：queued → cancelled 终态（FEAT-105-P11-lite） ----------
 
     private String cancelledJobId;
 
+    @Tag("FEAT-105-P11")
     @Test
     @Order(1)
-    @Story("p11-lite.cancel-queued: queued 直接取消收敛为 cancelled，重复取消返回既有事实")
-    @DisplayName("P11-lite: queued→cancelled 收敛 + 重复取消幂等")
+    @Story("FEAT-105-P11-lite.cancel-queued: queued 直接取消收敛为 cancelled，重复取消返回既有事实")
+    @DisplayName("FEAT-105-P11-lite: queued→cancelled 收敛 + 重复取消幂等")
     void p11liteCancelQueued() throws Exception {
         JsonNode created = createSkillJob("p11");
         cancelledJobId = created.get("job_id").asText();
@@ -233,14 +234,15 @@ class Feat105AgentopsLifecycleContractTest {
         assertEquals(409, retry.statusCode(), "已取消任务不可重试：" + retry.body());
     }
 
-    // ---------- 105-P15 终态隐藏 + 105-P09b 隐藏不释放幂等 ----------
+    // ---------- FEAT-105-P15 终态隐藏 + 105-P09b 隐藏不释放幂等 ----------
 
+    @Tag("FEAT-105-P15")
     @Test
     @Order(2)
-    @Story("p15.hide: 活动态拒绝隐藏；终态可隐藏且可重复；隐藏不删除数据")
-    @DisplayName("P15: queued hide→409；cancelled hide→200 可重复；按 id 仍可查")
+    @Story("FEAT-105-P15.hide: 活动态拒绝隐藏；终态可隐藏且可重复；隐藏不删除数据")
+    @DisplayName("FEAT-105-P15: queued hide→409；cancelled hide→200 可重复；按 id 仍可查")
     void p15HideSemantics() throws Exception {
-        assertNotNull(cancelledJobId, "依赖 P11-lite 的 cancelled 终态");
+        assertNotNull(cancelledJobId, "依赖 FEAT-105-P11-lite 的 cancelled 终态");
         // 先造一个活动态任务验证活动态拒绝隐藏
         JsonNode fresh = createSkillJob("p15-fresh");
         String freshId = fresh.get("job_id").asText();
@@ -261,10 +263,11 @@ class Feat105AgentopsLifecycleContractTest {
         assertEquals("cancelled", JSON.readTree(detail.body()).path("status").asText());
     }
 
+    @Tag("FEAT-105-P09")
     @Test
     @Order(3)
-    @Story("p09b.hide-idempotency: 终态隐藏不释放幂等关系")
-    @DisplayName("P09b: hide 后同键同内容重放仍返回原任务（不新建）")
+    @Story("FEAT-105-P09.2.hide-idempotency: 终态隐藏不释放幂等关系")
+    @DisplayName("FEAT-105-P09.2: hide 后同键同内容重放仍返回原任务（不新建）")
     void p09bHideDoesNotReleaseIdempotency() throws Exception {
         // 用已知幂等键造任务 → 终态（取消）→ 隐藏 → 同键重放
         String key = "feat105-s2-p09b-" + UUID.randomUUID();
@@ -301,12 +304,13 @@ class Feat105AgentopsLifecycleContractTest {
         }
     }
 
-    // ---------- 105-P17 跨类型隔离 ----------
+    // ---------- FEAT-105-P17 跨类型隔离 ----------
 
+    @Tag("FEAT-105-P17")
     @Test
     @Order(4)
-    @Story("p17.cross-type: 跨类型任务标识按未找到处理")
-    @DisplayName("P17: skill 任务标识用于 knowledge 语义 → 404")
+    @Story("FEAT-105-P17.cross-type: 跨类型任务标识按未找到处理")
+    @DisplayName("FEAT-105-P17: skill 任务标识用于 knowledge 语义 → 404")
     void p17CrossTypeIsolation() throws Exception {
         assertNotNull(succeededSkillJobId, "依赖 slice-1 fixture");
         // knowledge action 引用 skill job → 未找到
@@ -321,12 +325,14 @@ class Feat105AgentopsLifecycleContractTest {
         assertEquals(404, r.statusCode(), "跨类型 action 引用必须未找到：" + r.statusCode() + " " + r.body());
     }
 
-    // ---------- 105-B01 target-probe 三连 + 105-N02 环境标签不拒绝 ----------
+    // ---------- FEAT-105-B01 target-probe 三连 + FEAT-105-N02 环境标签不拒绝 ----------
 
+    @Tag("FEAT-105-B01")
+    @Tag("FEAT-105-N02")
     @Test
     @Order(5)
-    @Story("b01.probe: 无副作用成功探测；集合缺失 422；SSRF 拒绝；N02 环境标签不拒绝")
-    @DisplayName("B01/N02: probe 无副作用 + 三类拒绝/放行语义")
+    @Story("FEAT-105-B01.probe: 无副作用成功探测；集合缺失 422；SSRF 拒绝；FEAT-105-N02 环境标签不拒绝")
+    @DisplayName("FEAT-105-B01/FEAT-105-N02: probe 无副作用 + 三类拒绝/放行语义")
     void b01ProbeSemantics() throws Exception {
         // ① 成功探测：200 + 无副作用（不建任务）
         HttpResponse<String> ok = send("POST", "/api/v1/optimizers/knowledge/target-probe",
@@ -348,7 +354,7 @@ class Feat105AgentopsLifecycleContractTest {
         assertEquals(422, missing.statusCode(), "集合缺失应 422：" + missing.body());
         assertEquals("INVALID_KNOWLEDGE_TARGET",
                 JSON.readTree(missing.body()).path("error").path("code").asText());
-        // ③ N02：目标/集合名含 production/test 字样不因名称拒绝——错误落在集合缺失而非环境拒绝
+        // ③ FEAT-105-N02：目标/集合名含 production/test 字样不因名称拒绝——错误落在集合缺失而非环境拒绝
         HttpResponse<String> envLabel = send("POST", "/api/v1/optimizers/knowledge/target-probe",
                 "{\"schema_version\":1,\"target\":{\"adapter_type\":\"qdrant\",\"endpoint\":\""
                         + QDRANT + "\",\"collection_ref\":\"production-fake-collection\"}}",
@@ -371,12 +377,13 @@ class Feat105AgentopsLifecycleContractTest {
                 JSON.readTree(ssrf.body()).path("error").path("details").path("reason").asText());
     }
 
-    // ---------- 105-P16 凭证脱敏（详情/产物/事件三面；日志面=批次收尾抽查） ----------
+    // ---------- FEAT-105-P16 凭证脱敏（详情/产物/事件三面；日志面=批次收尾抽查） ----------
 
+    @Tag("FEAT-105-P16")
     @Test
     @Order(6)
-    @Story("p16.credential-redaction: 凭证不进详情/产物/事件")
-    @DisplayName("P16: knowledge 任务带 auth → 三面 0 明文命中")
+    @Story("FEAT-105-P16.credential-redaction: 凭证不进详情/产物/事件")
+    @DisplayName("FEAT-105-P16: knowledge 任务带 auth → 三面 0 明文命中")
     void p16CredentialRedaction() throws Exception {
         String secret = "feat105-secret-" + UUID.randomUUID();
         String key = "feat105-s2-p16-" + UUID.randomUUID();
@@ -440,12 +447,13 @@ class Feat105AgentopsLifecycleContractTest {
         assertTrue(detail.body().length() > 0);
     }
 
-    // ---------- 105-B14 动作负向契约 ----------
+    // ---------- FEAT-105-B14 动作负向契约 ----------
 
+    @Tag("FEAT-105-B14")
     @Test
     @Order(7)
-    @Story("b14.action-negative: 未知动作类型 422；failed job 上 import 拒绝；无 runtime 覆盖凭证")
-    @DisplayName("B14: 动作创建负向面")
+    @Story("FEAT-105-B14.action-negative: 未知动作类型 422；failed job 上 import 拒绝；无 runtime 覆盖凭证")
+    @DisplayName("FEAT-105-B14: 动作创建负向面")
     void b14ActionNegative() throws Exception {
         assertNotNull(failedKnowledgeJobId, "依赖 slice-1 fixture");
         // 未知动作类型
@@ -463,16 +471,17 @@ class Feat105AgentopsLifecycleContractTest {
                 "failed 任务不得 import（产物未就绪）：" + imp.statusCode() + " " + imp.body());
     }
 
-    // ---------- 105-K08 review append-only（裁决解锁，计门禁） ----------
+    // ---------- FEAT-105-K08 review append-only（裁决解锁，计门禁） ----------
 
+    @Tag("FEAT-105-K08")
     @Test
     @Order(8)
-    @Story("k08.review: append-only + 幂等重放 + 乐观并发冲突 + 零外部副作用")
-    @DisplayName("K08: succeeded skill job 上 review 语义（自适应当前版本，重跑安全）")
+    @Story("FEAT-105-K08.review: append-only + 幂等重放 + 乐观并发冲突 + 零外部副作用")
+    @DisplayName("FEAT-105-K08: succeeded skill job 上 review 语义（自适应当前版本，重跑安全）")
     void k08ReviewSemantics() throws Exception {
         assertNotNull(succeededSkillJobId, "依赖 slice-1 fixture");
         assertNotNull(succeededSkillArtifactId, "依赖产物 fixture");
-        String body = "{\"decision\":\"needs_revision\",\"comment\":\"contract 批 K08 审核记录\","
+        String body = "{\"decision\":\"needs_revision\",\"comment\":\"contract 批 FEAT-105-K08 审核记录\","
                 + "\"artifact_id\":\"" + succeededSkillArtifactId + "\"}";
         // 首次提交：If-Match=0；若历史轮次已推版本则从 412 details 取当前版本自适应重试
         HttpResponse<String> first = send("PUT",

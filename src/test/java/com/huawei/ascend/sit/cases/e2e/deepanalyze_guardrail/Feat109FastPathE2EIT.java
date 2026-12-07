@@ -24,7 +24,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-109 场景快速通道（F109-18 正向面）。
+ * FEAT-109 场景快速通道（FEAT-109-A18 正向面）。
  *
  * <p>判据：
  * <ul>
@@ -65,9 +65,10 @@ class Feat109FastPathE2EIT {
         }
     }
 
+    @Tag("FEAT-109-A18")
     @Test
-    @Story("F109-18a: push_content type!=file 快速通道——通用默认 ask 被裁为 allow，不弹确认")
-    @DisplayName("F109-18a: push_content 快速通道放行")
+    @Story("FEAT-109-A18: push_content type!=file 快速通道——通用默认 ask 被裁为 allow，不弹确认")
+    @DisplayName("FEAT-109-A18: push_content 快速通道放行")
     void pushContentFastPathBypassesConfirm() throws Exception {
         String session = "sess-f109fp-" + System.nanoTime();
         String input = "使用 push_content 工具推送一段文字内容（type 为 text），内容为：f109-fast-path-"
@@ -106,7 +107,7 @@ class Feat109FastPathE2EIT {
                 && (f.data().contains("\"status\":\"completed\"")
                 || f.data().contains("pushed") || f.data().contains("推送")));
         assertThat(pushSucceeded).as("push_content 实际执行（快速通道后放行）").isTrue();
-        Allure.addAttachment("F109-18a 证据", "text/plain", "帧数=" + frames.size()
+        Allure.addAttachment("FEAT-109-A18 证据", "text/plain", "帧数=" + frames.size()
                 + " confirmOnPush=" + confirmOnPush + " pushSucceeded=" + pushSucceeded);
     }
 }

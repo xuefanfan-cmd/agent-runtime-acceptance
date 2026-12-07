@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * FEAT-105 contract 批：P06 skill 输入校验负向族（真实构造文件族）。
+ * FEAT-105 contract 批：FEAT-105-P06 skill 输入校验负向族（真实构造文件族）。
  *
  * <p>Oracle：L2-skill §2.2 异常表 + §3.1。PASS = 全部受理前拒绝（422/413）+
  * 错误定位到字段/路径/索引 + 不静默截断；无半建对象。</p>
@@ -45,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 压缩炸弹与加密条目构造重量级/依赖 JDK 能力，登记见类注释（未在本类覆盖）。</p>
  */
 @Tags({@Tag("contract"), @Tag("agent-ops"), @Tag("feat-105")})
-@Feature("FEAT-105: Agent-ops P06 skill 输入校验负向族")
+@Feature("FEAT-105: Agent-ops FEAT-105-P06 skill 输入校验负向族")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class Feat105AgentopsP06SkillInputNegativeContractTest {
@@ -199,10 +199,11 @@ class Feat105AgentopsP06SkillInputNegativeContractTest {
 
     // ---------- 多 ZIP / 缺 SKILL.md / 目录与 name 不一致 → INVALID_SKILL_PACKAGE ----------
 
+    @Tag("FEAT-105-P06")
     @Test
     @Order(1)
-    @Story("p06.package: 多 ZIP / 缺 SKILL.md / 目录与 name 不一致")
-    @DisplayName("P06.1: 包结构三连 → 422 INVALID_SKILL_PACKAGE")
+    @Story("FEAT-105-P06.package: 多 ZIP / 缺 SKILL.md / 目录与 name 不一致")
+    @DisplayName("FEAT-105-P06.1: 包结构三连 → 422 INVALID_SKILL_PACKAGE")
     void p06PackageStructure() throws Exception {
         // (a) 缺 SKILL.md（空目录名条目但无 SKILL.md 文件）
         byte[] noSkillMd = zipOf("some_skill/", "", "some_skill/README.md", "没有 SKILL.md");
@@ -230,10 +231,11 @@ class Feat105AgentopsP06SkillInputNegativeContractTest {
 
     // ---------- ZIP Slip / 重复成员 → UNSAFE_SKILL_ARCHIVE ----------
 
+    @Tag("FEAT-105-P06")
     @Test
     @Order(2)
-    @Story("p06.unsafe: ZIP Slip 路径穿越 / 重复成员")
-    @DisplayName("P06.2: 危险归档 → 422 UNSAFE_SKILL_ARCHIVE")
+    @Story("FEAT-105-P06.unsafe: ZIP Slip 路径穿越 / 重复成员")
+    @DisplayName("FEAT-105-P06.2: 危险归档 → 422 UNSAFE_SKILL_ARCHIVE")
     void p06UnsafeArchive() throws Exception {
         // (a) ZIP Slip：成员路径穿越出根目录
         byte[] slip = zipOf("evil_skill/", "", "evil_skill/SKILL.md", skillMd("evil_skill", "slip"),
@@ -250,10 +252,11 @@ class Feat105AgentopsP06SkillInputNegativeContractTest {
 
     // ---------- frontmatter 非法 / 重复 YAML key → INVALID_SKILL_METADATA ----------
 
+    @Tag("FEAT-105-P06")
     @Test
     @Order(3)
-    @Story("p06.metadata: frontmatter 非 YAML mapping / 重复 YAML key（含定位）")
-    @DisplayName("P06.3: 元数据非法 → 422 INVALID_SKILL_METADATA")
+    @Story("FEAT-105-P06.metadata: frontmatter 非 YAML mapping / 重复 YAML key（含定位）")
+    @DisplayName("FEAT-105-P06.3: 元数据非法 → 422 INVALID_SKILL_METADATA")
     void p06InvalidMetadata() throws Exception {
         // (a) frontmatter 非法 YAML（未闭合）
         String broken = "---\nname: broken_skill\ndescription: 未闭合\nthis is not yaml: [unclosed\n"
@@ -271,10 +274,11 @@ class Feat105AgentopsP06SkillInputNegativeContractTest {
 
     // ---------- cases 缺字段 / 重复 ID → INVALID_SKILL_CASE 附索引 ----------
 
+    @Tag("FEAT-105-P06")
     @Test
     @Order(4)
-    @Story("p06.cases: 缺字段 / 重复 ID（附索引）")
-    @DisplayName("P06.4: cases 非法 → 422 INVALID_SKILL_CASE")
+    @Story("FEAT-105-P06.cases: 缺字段 / 重复 ID（附索引）")
+    @DisplayName("FEAT-105-P06.4: cases 非法 → 422 INVALID_SKILL_CASE")
     void p06InvalidCases() throws Exception {
         byte[] zip = zipOf("case_skill/", "", "case_skill/SKILL.md", skillMd("case_skill", "cases 校验 fixture"));
         // (a) 缺字段（缺 question）
@@ -309,10 +313,11 @@ class Feat105AgentopsP06SkillInputNegativeContractTest {
 
     // ---------- 压缩炸弹 → 413 SKILL_ARCHIVE_TOO_LARGE ----------
 
+    @Tag("FEAT-105-P06")
     @Test
     @Order(6)
-    @Story("p06.bomb: 解压后超限（105MB>100MB）→ 413 SKILL_ARCHIVE_TOO_LARGE")
-    @DisplayName("P06.6: 压缩炸弹 → 413（受理前拒绝，不落地解压）")
+    @Story("FEAT-105-P06.bomb: 解压后超限（105MB>100MB）→ 413 SKILL_ARCHIVE_TOO_LARGE")
+    @DisplayName("FEAT-105-P06.6: 压缩炸弹 → 413（受理前拒绝，不落地解压）")
     void p06ZipBomb() throws Exception {
         // deflate 对重复字节压缩率极高：105MB 压缩后约百 KB——multipart 本体很小，
         // 产品须在归档校验阶段按未压缩尺寸拒绝（max_uncompressed_bytes=100MB 默认）
@@ -339,10 +344,11 @@ class Feat105AgentopsP06SkillInputNegativeContractTest {
 
     // ---------- 加密条目 → UNSAFE_SKILL_ARCHIVE ----------
 
+    @Tag("FEAT-105-P06")
     @Test
     @Order(7)
-    @Story("p06.encrypted: 加密标志位条目 → UNSAFE_SKILL_ARCHIVE（不尝试解密）")
-    @DisplayName("P06.7: 加密标志 ZIP → 422 UNSAFE_SKILL_ARCHIVE")
+    @Story("FEAT-105-P06.encrypted: 加密标志位条目 → UNSAFE_SKILL_ARCHIVE（不尝试解密）")
+    @DisplayName("FEAT-105-P06.7: 加密标志 ZIP → 422 UNSAFE_SKILL_ARCHIVE")
     void p06EncryptedEntry() throws Exception {
         // general purpose bit0（加密）置位 + 常规数据——校验器应按标志拒绝而非尝试解密
         byte[] encZip = rawZip(List.of(
@@ -353,10 +359,11 @@ class Feat105AgentopsP06SkillInputNegativeContractTest {
 
     // ---------- 正向对照：合法包必须受理（防负向族误伤正常输入） ----------
 
+    @Tag("FEAT-105-P06")
     @Test
     @Order(5)
-    @Story("p06.control: 合法包受理 202（负向族不误伤）")
-    @DisplayName("P06.5: 对照组——合法 ZIP+cases 受理 202")
+    @Story("FEAT-105-P06.control: 合法包受理 202（负向族不误伤）")
+    @DisplayName("FEAT-105-P06.5: 对照组——合法 ZIP+cases 受理 202")
     void p06ValidControl() throws Exception {
         byte[] zip = zipOf("p06_ctrl_skill/", "", "p06_ctrl_skill/SKILL.md",
                 skillMd("p06_ctrl_skill", "对照组 fixture"));

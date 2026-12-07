@@ -34,18 +34,18 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p><b>判据（被测制品 0.1.3-feat109111-r3 = common@babb882b9；源码
  * DaCompatController:1768-1830 rollbackBusyContinuation + :957-996 normalizeStructuredAnswers 读出）：</b></p>
  * <ul>
- *   <li><b>F110-23（202 后 CONVERSATION_BUSY = 准入/调度回滚，非执行失败）</b>：续跑段提交时
+ *   <li><b>FEAT-110-A23（202 后 CONVERSATION_BUSY = 准入/调度回滚，非执行失败）</b>：续跑段提交时
  *       core 会话槽被同会话另一执行持有 → acquire 抛 CONVERSATION_BUSY → 认领回滚：
  *       不发 error/done{failed}、不产生失败终态 fact；还原待答（awaiting_answer/resumable=true）；
  *       重发原 ask_user（同 toolCallId、新 seq）；幂等键不删（202 即受理固化）——同键重放
  *       200 duplicate:true（快照不表示仍在恢复），新恢复尝试用新键；取消竞态仍按 cancelled 收口。
  *       仅「续跑段」回滚；首轮撞 busy 仍落 error+done{failed}（B1 不动首轮语义）。</li>
- *   <li><b>F110-24（多问题 answers 结构化模型）</b>：answers=「问题键→回答」对象，面向单个普通
+ *   <li><b>FEAT-110-A24（多问题 answers 结构化模型）</b>：answers=「问题键→回答」对象，面向单个普通
  *       ask_user 目标；键集必须与原事件 questions[].question 全集精确匹配（缺失/额外 → 400
  *       ENGINE_VALIDATION）；权限确认目标带 answers → 400（structured answers require one
  *       ordinary ask_user target）；answer 为展示文本选填，缺席时按原问题顺序生成确定性编号摘要
  *       （「1. 问题：回答」多行）；幂等摘要覆盖 answers（map 顺序不改变语义，同 answers 不同展示
- *       属不同载荷——本类只断结构主面，摘要等价面属 F110-06 族）。</li>
+ *       属不同载荷——本类只断结构主面，摘要等价面属 FEAT-110-A06 族）。</li>
  * </ul>
  */
 @Tag("e2e")
@@ -83,11 +83,12 @@ class Feat110AdjudicatedE2EIT {
         }
     }
 
-    /* ==================== F110-23 busy 回滚单轨 ==================== */
+    /* ==================== FEAT-110-A23 busy 回滚单轨 ==================== */
 
+    @Tag("FEAT-110-A23")
     @Test
-    @Story("F110-23: 202 后 CONVERSATION_BUSY 回滚——无终态、还原待答、重发原 ask_user、同键重放 200")
-    @DisplayName("F110-23: busy 准入回滚单轨断言")
+    @Story("FEAT-110-A23: 202 后 CONVERSATION_BUSY 回滚——无终态、还原待答、重发原 ask_user、同键重放 200")
+    @DisplayName("FEAT-110-A23: busy 准入回滚单轨断言")
     void busyContinuationRollsBackWithoutTerminal() throws Exception {
         String session = "sess-f110-busy-" + System.nanoTime();
         // 同会话两任务各挂起（两个 write_file ask）
@@ -166,18 +167,19 @@ class Feat110AdjudicatedE2EIT {
         List<SseFrame> victimFrames = victim.awaitReader(180_000);
         assertThat(DaResumeSupport.countEvent(victimFrames, DaResumeSupport.EVENT_DONE))
                 .as("victim 最终完成").isEqualTo(1);
-        Allure.addAttachment("F110-23 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A23 证据", "text/plain",
                 "202→busy 回滚：无 error/done、awaiting 还原、原 ask_user 重发（同 toolCallId 新 seq）、"
                         + "同键 200 duplicate、新键恢复完成；victim=" + victim.taskId()
                         + "；dump=" + DUMP_DIR + "/" + session + "-busy.txt");
-        DaResumeSupport.dumpFrames(DUMP_DIR, session + "-busy.txt", "case=F110-23", victimFrames);
+        DaResumeSupport.dumpFrames(DUMP_DIR, session + "-busy.txt", "case=FEAT-110-A23", victimFrames);
     }
 
-    /* ==================== F110-24 answers 结构契约 ==================== */
+    /* ==================== FEAT-110-A24 answers 结构契约 ==================== */
 
+    @Tag("FEAT-110-A24")
     @Test
-    @Story("F110-24: answers 精确匹配 questions 全集——缺键/额外键/权限误用 400，正向定向消费")
-    @DisplayName("F110-24: 多问题 answers 结构断言（裁决冻结）")
+    @Story("FEAT-110-A24: answers 精确匹配 questions 全集——缺键/额外键/权限误用 400，正向定向消费")
+    @DisplayName("FEAT-110-A24: 多问题 answers 结构断言（裁决冻结）")
     void answersStructuredContract() throws Exception {
         String session = "sess-f110-ans-" + System.nanoTime();
         // 单 ask_user 两问题（问题文本固定，键集从 SSE ask 帧实测提取——防模型改述）
@@ -253,10 +255,10 @@ class Feat110AdjudicatedE2EIT {
                 "idem-ans-perm-ok-" + System.nanoTime(), "允许", perm.toolCallId(), Duration.ofSeconds(30));
         assertThat(done.statusCode()).as("权限任务随后正常恢复（资格未被负向消耗）").isEqualTo(202);
         perm.awaitReader(150_000);
-        Allure.addAttachment("F110-24 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A24 证据", "text/plain",
                 "缺键/额外键/空白 400×3；精确 answers 202→编号摘要消费→done；权限目标 answers 400；"
                         + "dump=" + DUMP_DIR + "/" + session + "-ans.txt");
-        DaResumeSupport.dumpFrames(DUMP_DIR, session + "-ans.txt", "case=F110-24",
+        DaResumeSupport.dumpFrames(DUMP_DIR, session + "-ans.txt", "case=FEAT-110-A24",
                 framesSnapshot(frames));
     }
 

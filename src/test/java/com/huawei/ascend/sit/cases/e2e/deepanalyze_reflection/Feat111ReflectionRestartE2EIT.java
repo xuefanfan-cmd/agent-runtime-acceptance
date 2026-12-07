@@ -25,7 +25,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-111 进程退出不补跑负向钉（F111-19，对账表缺口 #6——L1 §5.1.4 / OUT「持久化反思队列」）。
+ * FEAT-111 进程退出不补跑负向钉（FEAT-111-A19，对账表缺口 #6——L1 §5.1.4 / OUT「持久化反思队列」）。
  *
  * <p><b>判据（被测制品 0.1.3-feat109111-r3 = common@babb882b9）：</b></p>
  * <ul>
@@ -33,10 +33,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  *       无跨重启 exactly-once（OUT「持久化反思队列」= 明文不承诺）。</li>
  *   <li>构造：stub 模型（反思延迟 90s）+ 主任务脚本化失败（HTTP 500 → MODEL_SERVICE_FAILURE
  *       失败终态）→ 反思调度进入待执行队列（睡在 90s 延迟里）→ <b>stop SUT</b> →
- *       <b>start SUT</b>（原端口，F110-15 同款基建）→ 有界等待 → 断言该会话无任何
+ *       <b>start SUT</b>（原端口，FEAT-110-A15 同款基建）→ 有界等待 → 断言该会话无任何
  *       da_reflection_result 记录、agent_memory 零写入（待执行反思随进程消亡，重启后不补跑）。</li>
  *   <li>重启基建：SutStack.stop(name)/start(name)（SutStack.java:315-360 Pin the original port，
- *       F110-15 restartLosesRegistry404 已验证形态）。</li>
+ *       FEAT-110-A15 restartLosesRegistry404 已验证形态）。</li>
  *   <li>诚实边界：本格证「丢弃且不补跑」；反思在重启前已完成的面由
  *       Feat111ReflectionGatingE2EIT/BoundedE2EIT 承接，不属本格。</li>
  * </ul>
@@ -52,9 +52,10 @@ class Feat111ReflectionRestartE2EIT {
     /** 重启后有界观察窗：若产品错误地补跑，记录会落日志；窗口够任何快速补跑显形。 */
     private static final long POST_RESTART_OBSERVE_MILLIS = 20_000;
 
+    @Tag("FEAT-111-A19")
     @Test
-    @Story("F111-19: 进程退出前未执行的反思允许丢弃——重启后不补跑、无跨重启 exactly-once")
-    @DisplayName("F111-19: 重启丢弃待执行反思（负向钉）")
+    @Story("FEAT-111-A19: 进程退出前未执行的反思允许丢弃——重启后不补跑、无跨重启 exactly-once")
+    @DisplayName("FEAT-111-A19: 重启丢弃待执行反思（负向钉）")
     void restartDiscardsPendingReflection() throws Exception {
         TestConfig config = TestConfig.load();
         ModelStubServer stub = new ModelStubServer();
@@ -136,7 +137,7 @@ class Feat111ReflectionRestartE2EIT {
             assertThat(DaReflectionCostSupport.recordsForSession(session))
                     .as("原会话无 da_reflection_result（待执行反思被丢弃且不补跑）").isEmpty();
             assertThat(memory.writeCount()).as("agent_memory 零写入（无补跑副作用）").isEqualTo(0);
-            Allure.addAttachment("F111-19 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A19 证据", "text/plain",
                     "失败终态→反思调度（reflectionCalls≥1，延迟 90s）→kill→重启→"
                             + POST_RESTART_OBSERVE_MILLIS / 1000 + "s 观察窗内零记录零写入；"
                             + "L1 §5.1.4 负向钉（丢弃允许、不补跑）成立");

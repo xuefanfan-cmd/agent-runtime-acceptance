@@ -27,7 +27,7 @@ import java.util.function.Consumer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-111 指标有界与故障隔离（F111-15/16/18，integration，确定性执行体轨道）。
+ * FEAT-111 指标有界与故障隔离（FEAT-111-A15、FEAT-111-A16、FEAT-111-A18，integration，确定性执行体轨道）。
  *
  * <p><b>判据（实现前已读源码固化）：</b></p>
  * <ul>
@@ -35,10 +35,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  *       会话调用整笔丢弃并计 openjiuwen.llm.usage.overflow（仅服务级标签，永不携带
  *       taskId/sessionId——DV-111-05：实例级归因半句不承接，计数值本身可断言）；
  *       idle 过期退役后重开＝注册表重开新序列＋SUT 日志 WARN。</li>
- *   <li>故障隔离（F111-15）：trace 采样关闭（OTel 规范 env OTEL_TRACES_SAMPLER=always_off）
+ *   <li>故障隔离（FEAT-111-A15）：trace 采样关闭（OTel 规范 env OTEL_TRACES_SAMPLER=always_off）
  *       不影响成本指标完整性；OTLP 接收端不可达（连接拒绝）不拖垮任务终态
  *       （OTLP 推送失败由 OtlpHttpMetricsSender 吞掉——库内建行为）。</li>
- *   <li>留档面（F111-18，non-gating，!514 复审三子面最小断言）：①计价输入不含
+ *   <li>留档面（FEAT-111-A18，non-gating，!514 复审三子面最小断言）：①计价输入不含
  *       currency 字段；②无 reconcile_diff 记录生成；③指标 unit 属性缺省——三子面各以
  *       OTLP 接收端 dump 字段在场性断言，违规按 WARN+should_violation 记账；
  *       currency 仅配置字段不参与计算（DV-111-08）、reconcile_diff 不在 engine 侧对账
@@ -129,13 +129,14 @@ class Feat111MetricsBoundsIT {
                 () -> env.otlp().hasSeries(metric, tags));
     }
 
-    /* ==================== F111-16 指标基数有界 ==================== */
+    /* ==================== FEAT-111-A16 指标基数有界 ==================== */
 
-    /* ==================== F111-16 指标基数有界 ==================== */
+    /* ==================== FEAT-111-A16 指标基数有界 ==================== */
 
+    @Tag("FEAT-111-A16")
     @Test
-    @Story("F111-16: 满容量丢弃计 overflow（服务级）、退役重开 WARN、新序列从零重开")
-    @DisplayName("F111-16: 容量满丢弃与退役重开")
+    @Story("FEAT-111-A16: 满容量丢弃计 overflow（服务级）、退役重开 WARN、新序列从零重开")
+    @DisplayName("FEAT-111-A16: 容量满丢弃与退役重开")
     void capacityOverflowAndRetirement() throws Exception {
         try (Env env = startEnv(agent -> {
             DaReflectionCostSupport.priceLine(agent, 0, DaReflectionCostSupport.STUB_PROVIDER,
@@ -196,7 +197,7 @@ class Feat111MetricsBoundsIT {
             // 「同键迟到重开 WARN」半程：同键＝同 taskId（SeriesKey 含 taskId，writer 源码口径），
             // 单调用任务构不成同键迟到增量——需 ask/answer＋双模型调用（间隔>idle 窗口）构造，
             // 登记为可构造未排期（stub 扩展 tool-call-then-answer 形态）。
-            Allure.addAttachment("F111-16 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A16 证据", "text/plain",
                     "sessions=" + sessions.size()
                             + " overflow=" + env.otlp().maxSum(DaReflectionCostSupport.M_USAGE_OVERFLOW,
                                     tags -> true)
@@ -204,11 +205,12 @@ class Feat111MetricsBoundsIT {
         }
     }
 
-    /* ==================== F111-15 采样与故障隔离 ==================== */
+    /* ==================== FEAT-111-A15 采样与故障隔离 ==================== */
 
+    @Tag("FEAT-111-A15")
     @Test
-    @Story("F111-15a: trace 采样关闭（OTel 规范 env）不影响成本指标完整性")
-    @DisplayName("F111-15a: 采样关闭指标完整")
+    @Story("FEAT-111-A15: trace 采样关闭（OTel 规范 env）不影响成本指标完整性")
+    @DisplayName("FEAT-111-A15: 采样关闭指标完整")
     void traceSamplerOffKeepsMetrics() throws Exception {
         try (Env env = startEnv(agent -> {
             DaReflectionCostSupport.priceLine(agent, 0, DaReflectionCostSupport.STUB_PROVIDER,
@@ -228,15 +230,16 @@ class Feat111MetricsBoundsIT {
                     .as("按价目正常计价（currency 不参与计算 DV-111-08；NO_CACHE_REPORT 构造＝"
                             + "缓存无关算术 0.002，EXACT 全式 0.00185 见 CostPricingIT 10b 转正格）")
                     .isCloseTo(0.002D, org.assertj.core.data.Offset.offset(1e-9));
-            Allure.addAttachment("F111-15a 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A15 证据", "text/plain",
                     "session=" + session + " cost=" + env.otlp().maxSum(
                             DaReflectionCostSupport.M_COST_USD, priced));
         }
     }
 
+    @Tag("FEAT-111-A17")
     @Test
-    @Story("F111-15b: OTLP 接收端不可达不拖垮任务终态")
-    @DisplayName("F111-15b: Collector 关闭不拖垮任务")
+    @Story("FEAT-111-A17: OTLP 接收端不可达不拖垮任务终态")
+    @DisplayName("FEAT-111-A17: Collector 关闭不拖垮任务")
     void collectorDownNotDragDownTask() throws Exception {
         try (Env env = startEnv(agent -> {
             DaReflectionCostSupport.priceLine(agent, 0, DaReflectionCostSupport.STUB_PROVIDER,
@@ -252,15 +255,16 @@ class Feat111MetricsBoundsIT {
                     Map.of("X-Da-Session-Id", session)).body())
                     .path(0).path("status").asText(""))
                     .as("任务终态不受 Collector 不可达拖垮").isEqualTo("completed");
-            Allure.addAttachment("F111-15b 证据", "text/plain", "session=" + session);
+            Allure.addAttachment("FEAT-111-A17 证据", "text/plain", "session=" + session);
         }
     }
 
-    /* ==================== F111-18 留档面（non-gating） ==================== */
+    /* ==================== FEAT-111-A18 留档面（non-gating） ==================== */
 
+    @Tag("FEAT-111-A18")
     @Test
-    @Story("F111-18: 留档三子面最小断言（!514 复审）——①计价输入不含 currency 字段 ②无 reconcile_diff 记录生成 ③指标 unit 属性缺省（OTLP 接收端 dump 字段在场性）")
-    @DisplayName("F111-18: 留档三子面 dump 在场性")
+    @Story("FEAT-111-A18: 留档三子面最小断言（!514 复审）——①计价输入不含 currency 字段 ②无 reconcile_diff 记录生成 ③指标 unit 属性缺省（OTLP 接收端 dump 字段在场性）")
+    @DisplayName("FEAT-111-A18: 留档三子面 dump 在场性")
     void reconcileDiffArchivedFace() throws Exception {
         try (Env env = startEnv(agent -> { }, stub -> { })) {
             runTask(env, "sess-f111-18-" + System.nanoTime());
@@ -292,7 +296,7 @@ class Feat111MetricsBoundsIT {
     }
 
     /**
-     * <b>F111-16 meter 最终增量硬断言子面（2026-11-17 PR !514 裁决，blocked 登记）：</b>
+     * <b>FEAT-111-A16 meter 最终增量硬断言子面（2026-11-17 PR !514 裁决，blocked 登记）：</b>
      * L1 不降级——正常 Collector 可用时，序列回收前最后一笔有效增量不得静默丢失；
      * 本地 flush 到 registry 不等于 OTLP 已发布。实现须提供可验证的最终发布/drain 确认，
      * 确认失败须形成明确的不完整/失败信号。该子面需产品提供可验证的发布确认机制 +
@@ -300,11 +304,12 @@ class Feat111MetricsBoundsIT {
      * （不写成 runnable 且「不在本期断言」；不采用延迟 flush 启发式修复）。
      * 恢复条件＝产品交付最终发布/drain 确认机制（或设计侧明确降级 L1 并经用户裁决）。
      */
+    @Tag("FEAT-111-A16")
     @Test
-    @Story("F111-16: meter 最终增量送达确认（!514 裁决硬断言子面——blocked·开发缺口）")
-    @DisplayName("F111-16b: meter 送达硬断言（blocked·待开发）")
+    @Story("FEAT-111-A16: meter 最终增量送达确认（!514 裁决硬断言子面——blocked·开发缺口）")
+    @DisplayName("FEAT-111-A16: meter 送达硬断言（blocked·待开发）")
     void meterFinalIncrementDeliveryAssertion() {
-        org.junit.jupiter.api.Assumptions.abort("F111-16 meter 最终增量硬断言子面 blocked（PR !514 裁决）："
+        org.junit.jupiter.api.Assumptions.abort("FEAT-111-A16 meter 最终增量硬断言子面 blocked（PR !514 裁决）："
                 + "L1 不降级——回收前最后一笔有效增量不得静默丢失；实现未提供可验证的最终发布/drain 确认机制，"
                 + "受控 OTLP 接收端构造面未具备。恢复条件＝产品交付最终发布确认机制或设计侧经用户裁决降级 L1。");
     }

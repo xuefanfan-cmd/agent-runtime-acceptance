@@ -24,7 +24,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-110 载荷上限矩阵与容量键（F110-18，#46 裁决落地后转 runnable，按 L1 原口径单栏断言；
+ * FEAT-110 载荷上限矩阵与容量键（FEAT-110-A18，#46 裁决落地后转 runnable，按 L1 原口径单栏断言；
  * 独立 SUT 实例——steering-queue-capacity 显式键=2 全实例生效）。
  *
  * <p>判据（被测制品 0.1.3-feat109111-r2 = agent-solution common@76bcad137，2026-11-11 读出）：
@@ -68,7 +68,7 @@ class Feat110PayloadLimitsE2EIT {
         workspaceRoot = Files.createTempDirectory("feat110-limits-workspace");
         stack = DaCompatGuardrailSupport.guardrailStack(config, agent -> agent
                         .property("deepanalyze.workspace.root", workspaceRoot.toAbsolutePath().toString())
-                        // F110-18 判据：显式新键=2（优先于旧别名缺省 100）
+                        // FEAT-110-A18 判据：显式新键=2（优先于旧别名缺省 100）
                         .property("deepanalyze.compat.steering-queue-capacity", "2"))
                 .start();
         http = DaCompatGuardrailSupport.newHttpClient();
@@ -84,9 +84,10 @@ class Feat110PayloadLimitsE2EIT {
 
     /* ==================== 四超长键 400 ==================== */
 
+    @Tag("FEAT-110-A18")
     @Test
-    @Story("F110-18: 超长载荷 400 矩阵——body 字节/answer 字符/幂等键字符/toolCallId 字符四键")
-    @DisplayName("F110-18a: 四超长键 400")
+    @Story("FEAT-110-A18: 超长载荷 400 矩阵——body 字节/answer 字符/幂等键字符/toolCallId 字符四键")
+    @DisplayName("FEAT-110-A18: 四超长键 400")
     void oversizedPayloadsRejected400() throws Exception {
         // 已完成任务（record 在 TTL 内存续——长度校验先于资格检查，各形态稳定构造）
         String session = "sess-f110-limits-" + System.nanoTime();
@@ -154,16 +155,17 @@ class Feat110PayloadLimitsE2EIT {
         assertThat(DaResumeSupport.jsonString(answerLimit.body(), "code")).isEqualTo("ENGINE_VALIDATION");
         assertThat(DaResumeSupport.jsonString(keyLimit.body(), "code")).isEqualTo("ENGINE_VALIDATION");
         assertThat(DaResumeSupport.jsonString(tcLimit.body(), "code")).isEqualTo("ENGINE_VALIDATION");
-        Allure.addAttachment("F110-18a 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A18 证据", "text/plain",
                 "bodyBytes=" + bodyLimit.statusCode() + " answerChars=" + answerLimit.statusCode()
                         + " keyChars=" + keyLimit.statusCode() + " toolCallIdChars=" + tcLimit.statusCode());
     }
 
     /* ==================== steering 显式键优先 ==================== */
 
+    @Tag("FEAT-110-A18")
     @Test
-    @Story("F110-18: steering-queue-capacity 显式键=2 优先于旧别名——第 3 条 inject 409 满桶 limit=2")
-    @DisplayName("F110-18b: steering 显式容量键优先")
+    @Story("FEAT-110-A18: steering-queue-capacity 显式键=2 优先于旧别名——第 3 条 inject 409 满桶 limit=2")
+    @DisplayName("FEAT-110-A18: steering 显式容量键优先")
     void steeringExplicitCapacityKeyWins() throws Exception {
         DaResumeSupport.SuspendedTask task = DaResumeSupport.startSuspendedTask(http, base,
                 workspaceRoot, "limit-steer", "LIMIT-STEER-" + System.nanoTime(),
@@ -180,23 +182,24 @@ class Feat110PayloadLimitsE2EIT {
                 .isEqualTo("ENGINE_INJECTION_QUEUE_FULL");
         assertThat(DaResumeSupport.jsonString(in3.body(), "limit"))
                 .as("limit=2（显式键生效证据；若旧别名优先则为 100，判据可鉴别）").isEqualTo("2");
-        Allure.addAttachment("F110-18b 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A18 证据", "text/plain",
                 "in1=" + in1.statusCode() + " in2=" + in2.statusCode() + " in3=" + in3.statusCode()
                         + " in3Body=" + in3.body());
     }
 
     /* ==================== early answer 独立容量 ==================== */
 
+    @Tag("FEAT-110-A18")
     @Test
-    @Story("F110-18: early answer 面可构造判定——QUEUED 黑盒窗口毫秒级不可抓，承载两桶独立面")
-    @DisplayName("F110-18c: early answer 独立性（可构造面）")
+    @Story("FEAT-110-A18: early answer 面可构造判定——QUEUED 黑盒窗口毫秒级不可抓，承载两桶独立面")
+    @DisplayName("FEAT-110-A18: early answer 独立性（可构造面）")
     void earlyAnswerIndependentCapacity() throws Exception {
         // r2 判据（76bcad137 DaTaskRecord.admitAnswer:388-395）：QUEUED 唯一条件＝
         // 「带 toolCallId 且该 id 在 openPermissionAsks 且非待答态」——即确认已发起
         // （openPermissionAsks 登记）与 settleAwaiting 置位之间的**毫秒级窗口**，
         // 黑盒不可稳定抓取（挂起态带 toolCallId 走 CLAIMED 直接消费，373-382 行）。
         // ⇒ early answer 满载格（第 101 条 409 limit=100）登记构造不可达
-        //   （与 F110-06g 超时 503 格同族：代码窗口无自然注入面，不猜分支）；
+        //   （与 FEAT-110-A06 超时 503 格同族：代码窗口无自然注入面，不猜分支）；
         //   本方法承载可构造面：**两桶独立**——注入桶（steering 容量=2）灌满后，
         //   确认回填路径（/resume→CLAIMED）不受注入桶满影响，任务正常完成。
         DaResumeSupport.SuspendedTask task = DaResumeSupport.startSuspendedTask(http, base,
@@ -206,7 +209,7 @@ class Feat110PayloadLimitsE2EIT {
         HttpResponse<String> in2 = inject(task, "独立性构造注入二");
         assertThat(in2.statusCode()).as("注入桶（容量=2）灌满").isEqualTo(200);
         HttpResponse<String> in3 = inject(task, "第三条（确认桶满不外溢）");
-        assertThat(in3.statusCode()).as("注入桶满 409（与 F110-18b 同源复核）").isEqualTo(409);
+        assertThat(in3.statusCode()).as("注入桶满 409（与 FEAT-110-A18 同源复核）").isEqualTo(409);
         // early answer 消费路径（/resume→CLAIMED 回填）不受注入桶满影响
         HttpResponse<String> answer = DaResumeSupport.resume(http, base, task.taskId(), task.sessionId(),
                 "idem-limits-early-" + System.nanoTime(), "允许", null, Duration.ofSeconds(30));
@@ -216,7 +219,7 @@ class Feat110PayloadLimitsE2EIT {
         assertThat(DaResumeSupport.countEvent(frames, DaResumeSupport.EVENT_DONE)).isEqualTo(1);
         assertThat(Files.readString(workspaceRoot.resolve(task.sessionId()).resolve(task.fileName()))
                 .split(task.marker(), -1).length - 1).isEqualTo(1);
-        Allure.addAttachment("F110-18c 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A18 证据", "text/plain",
                 "可构造面=两桶独立（注入满 2→409，/resume 回填 202→完成）；"
                         + "early answer 满载格登记构造不可达（QUEUED 窗口毫秒级，"
                         + "admitAnswer:388 判据——挂起态带 toolCallId 走 CLAIMED 不走 QUEUED）。");

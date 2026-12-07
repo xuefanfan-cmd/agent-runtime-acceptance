@@ -26,19 +26,19 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-110 回答消费面补格（F110-25 回答类型分流 + F110-27 回答与 TTL 竞态；F110-26 由
+ * FEAT-110 回答消费面补格（FEAT-110-A25 回答类型分流 + FEAT-110-A27 回答与 TTL 竞态；FEAT-110-A26 由
  * Feat110ResumeIdempotencyE2EIT#duplicateAfterCancel 兼承）。
  *
  * <p><b>判据（被测制品 0.1.3-feat109111-r3 = common@babb882b9）：</b></p>
  * <ul>
- *   <li>F110-25（评审补充）：两种等待点 kind 分立——权限确认 {@code kind=permission_confirm}
+ *   <li>FEAT-110-A25（评审补充）：两种等待点 kind 分立——权限确认 {@code kind=permission_confirm}
  *       与普通提问 {@code kind=question}（DaCompatController ask 载荷两形态）；各自经
  *       /answer 消费、互不串扰（问答不授权权限、权限确认不吞问答）。</li>
- *   <li>F110-27（评审补充）：到期前受理则消费——挂起龄 &lt; TTL 的 /answer 照常受理并完成；
+ *   <li>FEAT-110-A27（评审补充）：到期前受理则消费——挂起龄 &lt; TTL 的 /answer 照常受理并完成；
  *       到期后拒绝收口——TTL 取消后的 /answer 409；全程无中间态
  *       （awaiting_answer → completed / cancelled 两态直迁，awaiting-task-ttl-ms 扫描
  *       逐记录判定，TtlE2EIT 已证）。</li>
- *   <li>F110-23/24（busy 终态 oracle / answers 回灌结构）判据待设计拍板（用户 2026-11-16
+ *   <li>FEAT-110-A23、FEAT-110-A24（busy 终态 oracle / answers 回灌结构）判据待设计拍板（用户 2026-11-16
  *       指令：拍板前不冻结）——本轮不实现，双轨留证由既有两类承接：busy 面=
  *       Feat110PoolSaturationE2EIT（503 回滚+同键重试），model-failure 面=
  *       Feat110ResumeModelFailureE2EIT（error+done{failed}+同键 200 duplicate）。</li>
@@ -78,11 +78,12 @@ class Feat110AnswerRoutingE2EIT {
         }
     }
 
-    /* ==================== F110-25 回答类型分流 ==================== */
+    /* ==================== FEAT-110-A25 回答类型分流 ==================== */
 
+    @Tag("FEAT-110-A25")
     @Test
-    @Story("F110-25: 权限确认与普通提问两种等待点各自消费、互不串扰")
-    @DisplayName("F110-25: 两种等待点分流消费")
+    @Story("FEAT-110-A25: 权限确认与普通提问两种等待点各自消费、互不串扰")
+    @DisplayName("FEAT-110-A25: 两种等待点分流消费")
     void answerRoutesToItsOwnWaitingPoint() throws Exception {
         // 构造：任务 = 先用 ask_user 问一个确认问题（kind=question），得到回答后再
         // write_file（kind=permission_confirm）——两类等待点在同一任务先后出现，各答各的。
@@ -129,18 +130,19 @@ class Feat110AnswerRoutingE2EIT {
         Path expected = workspaceRoot.resolve(session).resolve(file);
         assertThat(Files.exists(expected)).as("文件已创建").isTrue();
         assertThat(Files.readString(expected).split(marker, -1).length - 1).as("文件只写一次").isEqualTo(1);
-        Allure.addAttachment("F110-25 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A25 证据", "text/plain",
                 "question → answer → permission_confirm → answer → 文件恰一次；两类等待点互不串扰；"
                         + "dump=target/f110-dump（帧清单见执行账）");
         DaResumeSupport.dumpFrames(DUMP_DIR, session + "-route.txt",
-                "case=F110-25", framesSnapshot(frames));
+                "case=FEAT-110-A25", framesSnapshot(frames));
     }
 
-    /* ==================== F110-27 回答与 TTL 竞态 ==================== */
+    /* ==================== FEAT-110-A27 回答与 TTL 竞态 ==================== */
 
+    @Tag("FEAT-110-A27")
     @Test
-    @Story("F110-27: 到期前受理则消费、到期后拒绝收口、无中间态")
-    @DisplayName("F110-27: 回答与 TTL 的两侧边界")
+    @Story("FEAT-110-A27: 到期前受理则消费、到期后拒绝收口、无中间态")
+    @DisplayName("FEAT-110-A27: 回答与 TTL 的两侧边界")
     void answerVersusTtlBoundary() throws Exception {
         // 本类共享 SUT 未配 TTL（缺省 2h）——到期面无法在本实例构造。
         // 到期后拒绝收口面 = cancelled 终态的 /answer 409（终态资格检查）；
@@ -190,7 +192,7 @@ class Feat110AnswerRoutingE2EIT {
         assertThat(late.statusCode()).as("终态后回答拒绝（无中间态：awaiting→cancelled 直迁后拒绝）")
                 .isEqualTo(409);
         victim.awaitReader(60_000);
-        Allure.addAttachment("F110-27 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A27 证据", "text/plain",
                 "龄<TTL 回答消费完成（done=1）；cancelled 终态（TTL 同态）后回答 409；"
                         + "无中间态两态直迁；TTL 到期取消本身由 Feat110TtlE2EIT 承接（90s 实测）");
     }
@@ -236,21 +238,23 @@ class Feat110AnswerRoutingE2EIT {
         return reader;
     }
 
-    /* ==================== F110-16：early answer queued 面不占 continuation（2026-11-18 补格轮） ====================
+    /* ==================== FEAT-110-A16：early answer queued 面不占 continuation（2026-11-18 补格轮） ====================
      * 判据（实现前已读）：L1 出口 15「活跃执行+另一已发确认 /answer /message → queued 不占
      * continuation、到等待点消费不丢失」＋ L2 §2.2（活跃执行定向回答 200 且 queued=true）＋
      * L2 §3.2（活跃执行中的其他已发确认进入 earlyAnswers，本轮停顿时合并回填，不启动第二
      * continuation）。
      * 构造：活跃长输出任务（流式窗口内）对无挂起的任务定向 /answer 普通文本 → 200 queued=true
      * → 任务照常跑完（无双 continuation、start 恰一、无 error）。
-     * 队列满 409 分族由 F110-20（Feat110AwaitingCapE2EIT）承接；重复/无挂起 404 由 F110-06 承接；
-     * F109-06 的「两工具并行 ask」子面构造受限（模型自发并行两个危险工具不可控）——本方法
+     * 队列满 409 分族由 FEAT-110-A20（Feat110AwaitingCapE2EIT）承接；重复/无挂起 404 由 FEAT-110-A06 承接；
+     * FEAT-109-A06 的「两工具并行 ask」子面构造受限（模型自发并行两个危险工具不可控）——本方法
      * 承接 queued/无双 continuation 半格，并行子面 NOT_OBSERVED 登记。
      */
 
+    @Tag("FEAT-109-A06")
+    @Tag("FEAT-110-A16")
     @Test
-    @Story("F110-16: 双工具并行 ask→恢复 A 后对在途确认 B 提前回答→queued 且无双 continuation（兼承 F109-06）")
-    @DisplayName("F110-16: early answer queued（双确认构造，2026-11-19 stub dual 扩展）")
+    @Story("FEAT-110-A16: 双工具并行 ask→恢复 A 后对在途确认 B 提前回答→queued 且无双 continuation（兼承 FEAT-109-A06）")
+    @DisplayName("FEAT-110-A16: early answer queued（双确认构造，2026-11-19 stub dual 扩展）")
     void earlyAnswerQueuedDuringActiveExecution() throws Exception {
         com.huawei.ascend.sit.config.TestConfig cfg = com.huawei.ascend.sit.config.TestConfig.load();
         com.huawei.ascend.sit.cases.e2e.deepanalyze_reflection.DaReflectionCostSupport.ModelStubServer stub =
@@ -328,10 +332,10 @@ class Feat110AnswerRoutingE2EIT {
                     .as("A 执行（文件 A 存在）").isTrue();
             assertThat(Files.exists(workspaceRoot.resolve(session).resolve(fileB)))
                     .as("B 不执行（拒绝——文件 B 不存在）").isFalse();
-            Allure.addAttachment("F110-16 双确认构造证据", "text/plain",
+            Allure.addAttachment("FEAT-110-A16 双确认构造证据", "text/plain",
                     "callIds=" + callIds + " ea=" + ea.statusCode() + " queued=" + eaBody.path("queued").asBoolean(false)
                             + " dump=target/f110-dump（帧清单见执行账）");
-            DaResumeSupport.dumpFrames(DUMP_DIR, session + "-ea2.txt", "case=F110-16 dual",
+            DaResumeSupport.dumpFrames(DUMP_DIR, session + "-ea2.txt", "case=FEAT-110-A16 dual",
                     framesSnapshot(frames));
         }
     }

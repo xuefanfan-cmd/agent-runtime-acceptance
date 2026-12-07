@@ -174,7 +174,7 @@ class DaDataplaneNopgE2EIT {
         // ---- 面2：续跑产出（挂起→resume→文件产出；L1 验收第 7 项「执行（含续跑）」）----
         // 制品代际边界（run-42b 实证）：本条目钉 0.1.3-feat069-r3（069 批次制品，先于 FEAT-110
         // 续跑机制落码）——ask（interaction interrupt）即会话收口（StreamQueue force cleared）→
-        // /resume 结构性 404。面2 在本制品上不可观测，登记 NOT_OBSERVED；能力载体=F110-01
+        // /resume 结构性 404。面2 在本制品上不可观测，登记 NOT_OBSERVED；能力载体=FEAT-110-A01
         // （run-03，110 制品上挂起→resume→文件产出+唯一 done 全绿）。此处 404 记观察不阻断
         // 面3 判定；恢复条件=069 面条目换挂含 110 机制的制品链。
         String marker = "ISO01-RESUME-" + System.nanoTime();
@@ -187,7 +187,7 @@ class DaDataplaneNopgE2EIT {
         Allure.addAttachment("iso-01 面2 续跑受理", "text/plain",
                 "resume=" + resumed.statusCode() + " body=" + resumed.body()
                         + "（0.1.3-feat069-r3 无 FEAT-110 续跑机制——ask 即收口→404；"
-                        + "载体=F110-01 run-03 全绿）");
+                        + "载体=FEAT-110-A01 run-03 全绿）");
         if (resumed.statusCode() == 202) {
             List<DaCompatGuardrailSupport.SseFrame> frames = task.awaitReader(200_000);
             assertThat(DaResumeSupport.countEvent(frames, DaResumeSupport.EVENT_DONE))

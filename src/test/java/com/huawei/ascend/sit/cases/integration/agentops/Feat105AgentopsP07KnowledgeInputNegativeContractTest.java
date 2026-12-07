@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * FEAT-105 contract 批：P07 knowledge 输入校验负向族。
+ * FEAT-105 contract 批：FEAT-105-P07 knowledge 输入校验负向族。
  *
  * <p>Oracle：L2-knowledge §2.2/§2.6 异常表。PASS = 错误码+定位一致、无半建对象。</p>
  *
@@ -39,14 +39,14 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * 422 TARGET_NOT_ALLOWED；probe 超时 → 503（依赖 kbb_proxy.py stall_probe 模式，
  * 端口 6399 已在出站白名单）；队列容量 → 429（GAP-105-queuefull，需部署侧
  * {@code deploy/queue-capacity.env} 覆盖层 OPTIMIZATION_MAX_QUEUED_JOBS=0——
- * 与 P14 的 timeout-override 同模式：未启用覆盖层时本子项按假设跳过）。</p>
+ * 与 FEAT-105-P14 的 timeout-override 同模式：未启用覆盖层时本子项按假设跳过）。</p>
  *
  * <p>登记未覆盖（本机环境无法触发）：probe 认证失败 TARGET_AUTH_FAILED
  * （本地 Qdrant 无鉴权，认证必然通过）；CREDENTIAL_ENCRYPTION_UNAVAILABLE
  * （需专门的无 CREDENTIAL_KEYS 部署，与共享 SUT 冲突）。</p>
  */
 @Tags({@Tag("contract"), @Tag("agent-ops"), @Tag("feat-105")})
-@Feature("FEAT-105: Agent-ops P07 knowledge 输入校验负向族")
+@Feature("FEAT-105: Agent-ops FEAT-105-P07 knowledge 输入校验负向族")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class Feat105AgentopsP07KnowledgeInputNegativeContractTest {
@@ -101,10 +101,11 @@ class Feat105AgentopsP07KnowledgeInputNegativeContractTest {
 
     // ---------- 不支持协议 / 缺字段 → INVALID_KNOWLEDGE_TARGET ----------
 
+    @Tag("FEAT-105-P07")
     @Test
     @Order(1)
-    @Story("p07.target: 不支持协议 / 缺字段")
-    @DisplayName("P07.1: 非法知识库目标 → 422 INVALID_KNOWLEDGE_TARGET")
+    @Story("FEAT-105-P07.target: 不支持协议 / 缺字段")
+    @DisplayName("FEAT-105-P07.1: 非法知识库目标 → 422 INVALID_KNOWLEDGE_TARGET")
     void p07InvalidTarget() throws Exception {
         // (a) 不支持的协议（本部署仅验证 qdrant）
         HttpResponse<String> r1 = submitKnowledge(
@@ -134,10 +135,11 @@ class Feat105AgentopsP07KnowledgeInputNegativeContractTest {
 
     // ---------- 云 metadata / 非放行端点 → TARGET_NOT_ALLOWED ----------
 
+    @Tag("FEAT-105-P07")
     @Test
     @Order(2)
-    @Story("p07.not-allowed: 云 metadata 端点（出站白名单外）")
-    @DisplayName("P07.2: 出站非放行端点 → 422 TARGET_NOT_ALLOWED")
+    @Story("FEAT-105-P07.not-allowed: 云 metadata 端点（出站白名单外）")
+    @DisplayName("FEAT-105-P07.2: 出站非放行端点 → 422 TARGET_NOT_ALLOWED")
     void p07TargetNotAllowed() throws Exception {
         // 云 metadata 端点（169.254.169.254）不在出站白名单 → 受理前拒绝
         HttpResponse<String> r = submitKnowledge(
@@ -152,10 +154,11 @@ class Feat105AgentopsP07KnowledgeInputNegativeContractTest {
 
     // ---------- probe 超时 → 503 ----------
 
+    @Tag("FEAT-105-P07")
     @Test
     @Order(3)
-    @Story("p07.probe-timeout: 放行端点 probe 挂起 → 503")
-    @DisplayName("P07.3: probe 超时 → 503（依赖 kbb_proxy stall_probe 模式）")
+    @Story("FEAT-105-P07.probe-timeout: 放行端点 probe 挂起 → 503")
+    @DisplayName("FEAT-105-P07.3: probe 超时 → 503（依赖 kbb_proxy stall_probe 模式）")
     void p07ProbeTimeout() throws Exception {
         // 前置：kbb_proxy.py 以 stall_probe 模式运行于 6399（出站白名单内），
         // GET /collections 挂起 45s > probe 超时 → 提交返回 503
@@ -206,12 +209,13 @@ class Feat105AgentopsP07KnowledgeInputNegativeContractTest {
 
     // ---------- 队列容量 → 429（GAP-105-queuefull；需覆盖层） ----------
 
+    @Tag("FEAT-105-P07")
     @Test
     @Order(4)
-    @Story("p07.queue-capacity: OPTIMIZATION_MAX_QUEUED_JOBS=0 → 受理前 429")
-    @DisplayName("P07.4: 队列容量上限 → 429（需 queue-capacity.env 覆盖层）")
+    @Story("FEAT-105-P07.queue-capacity: OPTIMIZATION_MAX_QUEUED_JOBS=0 → 受理前 429")
+    @DisplayName("FEAT-105-P07.4: 队列容量上限 → 429（需 queue-capacity.env 覆盖层）")
     void p07QueueCapacity() throws Exception {
-        // 未启用覆盖层时受理 202 → 按假设跳过（与 P14 timeout-override 同模式）
+        // 未启用覆盖层时受理 202 → 按假设跳过（与 FEAT-105-P14 timeout-override 同模式）
         String coll = "p07_queue_ctrl_" + UUID.randomUUID().toString().substring(0, 8);
         // probe 要求集合先存在——否则 422 集合不存在，测不到容量面
         HttpRequest put = HttpRequest.newBuilder(URI.create("http://127.0.0.1:6333/collections/" + coll))
@@ -222,7 +226,7 @@ class Feat105AgentopsP07KnowledgeInputNegativeContractTest {
         http.send(put, HttpResponse.BodyHandlers.ofString());
         HttpResponse<String> probe = submitKnowledge(targetConfig("qdrant", "http://127.0.0.1:6333", coll));
         assumeTrue(probe.statusCode() == 429,
-                "SUT 未启用 OPTIMIZATION_MAX_QUEUED_JOBS=0 覆盖层——本子项需部署侧 queue-capacity.env（P14 同模式）");
+                "SUT 未启用 OPTIMIZATION_MAX_QUEUED_JOBS=0 覆盖层——本子项需部署侧 queue-capacity.env（FEAT-105-P14 同模式）");
         assertEquals(429, probe.statusCode(), "队列容量超限应 429");
         JsonNode err = JSON.readTree(probe.body()).path("error");
         assertTrue(!err.path("code").asText().isEmpty(), "429 应带结构化错误码");
@@ -233,10 +237,11 @@ class Feat105AgentopsP07KnowledgeInputNegativeContractTest {
 
     // ---------- probe 认证失败 → TARGET_AUTH_FAILED ----------
 
+    @Tag("FEAT-105-P07")
     @Test
     @Order(4)
-    @Story("p07.auth: 错误凭据→probe 401→TARGET_AUTH_FAILED，secret 不回显")
-    @DisplayName("P07.4: probe 认证失败 → 422 TARGET_AUTH_FAILED（kbb_proxy auth_required）")
+    @Story("FEAT-105-P07.auth: 错误凭据→probe 401→TARGET_AUTH_FAILED，secret 不回显")
+    @DisplayName("FEAT-105-P07.4: probe 认证失败 → 422 TARGET_AUTH_FAILED（kbb_proxy auth_required）")
     void p07ProbeAuthFailure() throws Exception {
         // 代理要求 KBB_PROXY_EXPECTED_KEY（correct-token）；job 配错误 api_key →
         // probe 收 401 → 产品映射 TARGET_AUTH_FAILED；响应不得回显 secret
@@ -259,12 +264,13 @@ class Feat105AgentopsP07KnowledgeInputNegativeContractTest {
 
     // ---------- CREDENTIAL_ENCRYPTION_UNAVAILABLE → 503（需覆盖层） ----------
 
+    @Tag("FEAT-105-P07")
     @Test
     @Order(5)
-    @Story("p07.credential: CREDENTIAL_KEYS 缺失→加密不可用→503/能力不可用")
-    @DisplayName("P07.5: 凭据密钥缺失 → 503 CREDENTIAL_ENCRYPTION_UNAVAILABLE（需 credential-override 覆盖层）")
+    @Story("FEAT-105-P07.credential: CREDENTIAL_KEYS 缺失→加密不可用→503/能力不可用")
+    @DisplayName("FEAT-105-P07.5: 凭据密钥缺失 → 503 CREDENTIAL_ENCRYPTION_UNAVAILABLE（需 credential-override 覆盖层）")
     void p07CredentialUnavailable() throws Exception {
-        // 与 P14/P07.4 同模式：外部 credential-override.env（OPTIMIZATION_CREDENTIAL_KEYS= 空覆盖）
+        // 与 FEAT-105-P14/FEAT-105-P07.4 同模式：外部 credential-override.env（OPTIMIZATION_CREDENTIAL_KEYS= 空覆盖）
         // + 重启。凭据缺失不影响能力发现，只影响**提交带 auth 的任务**——门控以提交结果为准：
         // 202=覆盖层未启用（正常 SUT）→ 按假设跳过；503=覆盖层生效 → 断言错误码与 secret 不回显
         String secret = "feat105-secret-" + UUID.randomUUID();
@@ -314,10 +320,11 @@ class Feat105AgentopsP07KnowledgeInputNegativeContractTest {
 
     // ---------- 对照：合法目标受理 202 ----------
 
+    @Tag("FEAT-105-P07")
     @Test
     @Order(5)
-    @Story("p07.control: 合法 qdrant 目标受理 202（负向族不误伤）")
-    @DisplayName("P07.5: 对照组——合法目标受理 202")
+    @Story("FEAT-105-P07.control: 合法 qdrant 目标受理 202（负向族不误伤）")
+    @DisplayName("FEAT-105-P07.5: 对照组——合法目标受理 202")
     void p07ValidControl() throws Exception {
         String coll = "p07_ctrl_" + UUID.randomUUID().toString().substring(0, 8);
         // probe 要求集合先存在：创建对照集合

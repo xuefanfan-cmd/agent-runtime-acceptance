@@ -38,15 +38,15 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * FEAT-105 e2e 批：Knowledge 故障注入深场景（B08 unknown→reconcile / B09 ownership 冲突）。
+ * FEAT-105 e2e 批：Knowledge 故障注入深场景（FEAT-105-B08 unknown→reconcile / FEAT-105-B09 ownership 冲突）。
  *
  * <p>降级恢复：此前因"无故障注入能力"降级，本类用本地 MITM 代理
  * （{@code kbb_proxy.py}，监听 6399 → 真实 Qdrant 6333）补齐：</p>
  * <ul>
- *   <li>B08 {@code stall_first_write}：写请求挂起 45s 不转发（adapter 超时 30s）
+ *   <li>FEAT-105-B08 {@code stall_first_write}：写请求挂起 45s 不转发（adapter 超时 30s）
  *       → mark_write_unknown → 清理强读不到 → 记录 missing/unknown → reconcile 收敛；
  *       写从未落地 → 真实库零残留（L2 §3.4 不虚构终态）；</li>
- *   <li>B09 {@code tamper_owner}：写转发但 payload.agent_ops_owner 篡改为异主
+ *   <li>FEAT-105-B09 {@code tamper_owner}：写转发但 payload.agent_ops_owner 篡改为异主
  *       → 清理 authorize_delete 失败 → ownership_conflict → 异主记录保留
  *       （L2 §3.4 不覆盖不删除）→ reconcile 报 conflict。</li>
  * </ul>
@@ -280,12 +280,13 @@ class Feat105AgentopsKnowledgeFaultE2eIT {
         return JSON.readTree(download(jobId, manifestId));
     }
 
-    // ---------- 105-B08 写超时 → unknown → reconcile ----------
+    // ---------- FEAT-105-B08 写超时 → unknown → reconcile ----------
 
+    @Tag("FEAT-105-B08")
     @Test
     @Order(1)
-    @Story("b08.unknown-reconcile: 写挂起→unknown→清理强读→missing→reconcile 收敛")
-    @DisplayName("B08: 写超时→unknown→真实库零残留→reconcile 核对")
+    @Story("FEAT-105-B08.unknown-reconcile: 写挂起→unknown→清理强读→missing→reconcile 收敛")
+    @DisplayName("FEAT-105-B08: 写超时→unknown→真实库零残留→reconcile 核对")
     void b08UnknownReconcile() throws Exception {
         String coll = "feat105_fault_b08_" + UUID.randomUUID().toString().substring(0, 8);
         createCollection(coll);
@@ -294,7 +295,7 @@ class Feat105AgentopsKnowledgeFaultE2eIT {
         String jobId = created.get("job_id").asText();
         String st = pollTerminal(jobId, 600);
         assertTrue(List.of("failed", "succeeded").contains(st),
-                "B08 应收敛到终态（unknown 记录不挂起任务）：" + st);
+                "FEAT-105-B08 应收敛到终态（unknown 记录不挂起任务）：" + st);
         // 不变式 1：写从未落地——真实 Qdrant 零残留（L2 §3.4 不虚构终态的事实面）
         assertEquals(0, qdrantPointCount(coll), "挂起的写请求不得到达真实库");
         // 不变式 2：临时 manifest 有记录（写入尝试发生过）
@@ -307,15 +308,16 @@ class Feat105AgentopsKnowledgeFaultE2eIT {
                 artifactMap(jobId).get("knowledge_temp_record_manifest"), recordIds);
         assertTrue(rec.statusCode() == 200 || rec.statusCode() == 202,
                 "reconcile 应受理：" + rec.statusCode() + " " + rec.body());
-        System.out.println("[B08] terminal=" + st + " reconcile=" + rec.body().substring(0, Math.min(300, rec.body().length())));
+        System.out.println("[FEAT-105-B08] terminal=" + st + " reconcile=" + rec.body().substring(0, Math.min(300, rec.body().length())));
     }
 
-    // ---------- 105-B09 ownership 冲突 ----------
+    // ---------- FEAT-105-B09 ownership 冲突 ----------
 
+    @Tag("FEAT-105-B09")
     @Test
     @Order(2)
-    @Story("b09.ownership: 异主写入→清理 authorize 失败→ownership_conflict→异主记录保留")
-    @DisplayName("B09: 异主记录保留 + reconcile 报 conflict")
+    @Story("FEAT-105-B09.ownership: 异主写入→清理 authorize 失败→ownership_conflict→异主记录保留")
+    @DisplayName("FEAT-105-B09: 异主记录保留 + reconcile 报 conflict")
     void b09OwnershipConflict() throws Exception {
         String coll = "feat105_fault_b09_" + UUID.randomUUID().toString().substring(0, 8);
         createCollection(coll);
@@ -324,7 +326,7 @@ class Feat105AgentopsKnowledgeFaultE2eIT {
         String jobId = created.get("job_id").asText();
         String st = pollTerminal(jobId, 600);
         assertTrue(List.of("failed", "succeeded").contains(st),
-                "B09 应收敛到终态：" + st);
+                "FEAT-105-B09 应收敛到终态：" + st);
         // 不变式 1：异主记录被保留（L2 §3.4 不覆盖不删除）
         long kept = qdrantPointCount(coll);
         assertTrue(kept >= 1, "异主记录应保留在真实库（实得 " + kept + "）");
@@ -338,7 +340,7 @@ class Feat105AgentopsKnowledgeFaultE2eIT {
         assertTrue(rec.statusCode() == 200 || rec.statusCode() == 202,
                 "reconcile 应受理：" + rec.statusCode() + " " + rec.body());
         String recBody = rec.body();
-        System.out.println("[B09] terminal=" + st + " kept=" + kept
+        System.out.println("[FEAT-105-B09] terminal=" + st + " kept=" + kept
                 + " reconcile=" + recBody.substring(0, Math.min(300, recBody.length())));
     }
 

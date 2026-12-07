@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 /**
- * FEAT-111 缓存计价公式精确值（F111-10/14，integration，确定性执行体轨道）。
+ * FEAT-111 缓存计价公式精确值（FEAT-111-A10、FEAT-111-A14，integration，确定性执行体轨道）。
  *
  * <p><b>判据（L1 出口 10/14＋§3.3 公式；Q2 双轨已批；Q4 cached_input 流式来源——2026-11-19
  * core !508（e24bcb74）合入＋本地构建 r6 制品后已供给，run-15 全式 0.00185 实证转正）：</b></p>
@@ -188,7 +188,7 @@ class Feat111CostPricingIT {
         return env.otlp().maxSum(metric, tags);
     }
 
-    /* ==================== F111-10 缓存公式精确值 ==================== */
+    /* ==================== FEAT-111-A10 缓存公式精确值 ==================== */
 
     /**
      * <b>前提更新（2026-11-19，run-15/r6）：</b>原 #277 遮蔽说明已失效——core !508
@@ -197,9 +197,10 @@ class Feat111CostPricingIT {
      * prompt_tokens_details）→ cached_input 无从产生 → 成本=1000×1/1e6＋500×2/1e6
      * =0.002 缓存无关算术（断言值不变，只换前提；断言值同 run-01 起 0.002 序列一致）。
      */
+    @Tag("FEAT-111-A10")
     @Test
-    @Story("F111-10: 无缓存半程——input/output 分项与缓存无关算术精确")
-    @DisplayName("F111-10a: 无缓存半程精确值")
+    @Story("FEAT-111-A10: 无缓存半程——input/output 分项与缓存无关算术精确")
+    @DisplayName("FEAT-111-A10: 无缓存半程精确值")
     void uncachedFormulaPartExact() throws Exception {
         try (Env env = startEnv(priceLine("1", "0.25", "2"),
                 stub -> stub.usageMode(DaReflectionCostSupport.UsageMode.NO_CACHE_REPORT))) {
@@ -240,19 +241,21 @@ class Feat111CostPricingIT {
                 assertThat(taskCost).as("任务序列成本 taskId=" + taskId)
                         .isCloseTo(0.002D, within(1e-9));
             }
-            Allure.addAttachment("F111-10a 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A10 证据", "text/plain",
                     "completed=4 cost=" + cost + " input=" + inputTokens + " output=" + outputTokens
                             + " stubCalls=" + env.stub().mainCalls());
         }
     }
 
-    /* ==================== F111-10b 转正（2026-11-19）：core !508（e24bcb74「完善模型客户端恢复
+    /* ==================== FEAT-111-A10 转正（2026-11-19）：core !508（e24bcb74「完善模型客户端恢复
      * 与请求用量契约」）已合 develop 且本地源码构建 r5 制品（0.1.3-feat109111-r5）——流式路径
      * 保留 prompt_tokens_details，abort 桩前提消失。全式断言照 L1 出口 10。 ==================== */
 
+    @Tag("FEAT-111-A10")
+    @Tag("FEAT-111-A13")
     @Test
-    @Story("F111-10/13: 缓存半程——cached_input 分项＋cached 价贡献＋0.00185 全式（#277 修复后转正）")
-    @DisplayName("F111-10b/13: 缓存计价全式（cached_input=200 流过）")
+    @Story("FEAT-111-A10、FEAT-111-A13: 缓存半程——cached_input 分项＋cached 价贡献＋0.00185 全式（#277 修复后转正）")
+    @DisplayName("FEAT-111-A10/13: 缓存计价全式（cached_input=200 流过）")
     void cachedFormulaPartExact() throws Exception {
         try (Env env = startEnv(priceLine("1", "0.25", "2"), stub -> { })) {
             String s1 = "sess-f111-10b-a-" + System.nanoTime();
@@ -293,17 +296,18 @@ class Feat111CostPricingIT {
                 assertThat(taskCost).as("任务序列成本 taskId=" + taskId)
                         .isCloseTo(0.00185D, within(1e-9));
             }
-            Allure.addAttachment("F111-10b/13 转正证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A10/13 转正证据", "text/plain",
                     "completed=4 cost=" + cost + " input=" + inputTokens + " cached=" + cachedTokens
                             + " output=" + outputTokens + " stubCalls=" + env.stub().mainCalls());
         }
     }
 
-    /* ==================== F111-14 十进制边界 ==================== */
+    /* ==================== FEAT-111-A14 十进制边界 ==================== */
 
+    @Tag("FEAT-111-A14")
     @Test
-    @Story("F111-14: 微额价目累计在容差内精确、不出现单调用舍入为 0（无缓存价目＋provider 不报缓存——Oracle 不依赖缓存维度）")
-    @DisplayName("F111-14: 微额价目不归零")
+    @Story("FEAT-111-A14: 微额价目累计在容差内精确、不出现单调用舍入为 0（无缓存价目＋provider 不报缓存——Oracle 不依赖缓存维度）")
+    @DisplayName("FEAT-111-A14: 微额价目不归零")
     void microPriceNeverRoundsToZero() throws Exception {
         try (Env env = startEnv(priceLine("0.000001", null, "0.000002"),
                 stub -> stub.usageMode(DaReflectionCostSupport.UsageMode.NO_CACHE_REPORT))) {
@@ -321,13 +325,13 @@ class Feat111CostPricingIT {
                             + "单调用=1000×1e-12+500×2e-12=2e-9")
                     .isGreaterThan(0D)
                     .isCloseTo(expected, within(Math.max(1e-12, expected * 1e-9)));
-            Allure.addAttachment("F111-14 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A14 证据", "text/plain",
                     "completed=" + completedCount + " cost=" + cost + " expected=" + expected
                             + " stubCalls=" + env.stub().mainCalls());
         }
     }
 
-    /* ==================== F111-10 双轨·真实上游轨（usage 真实性验证） ==================== */
+    /* ==================== FEAT-111-A10 双轨·真实上游轨（usage 真实性验证） ==================== */
 
     /**
      * 双轨第二轨（用户 2026-11-09 批准口径）：真实网关模型调用 → usage 非确定性，
@@ -335,9 +339,10 @@ class Feat111CostPricingIT {
      * 真实 provider/model 匹配（unknown_price 不命中）；③ 成本＝公式作用于「实测
      * token 值」精确成立（链路对真实数据无损）。cached 维度 #277 遮蔽同 10a。
      */
+    @Tag("FEAT-111-A10")
     @Test
-    @Story("F111-10: 真实上游轨——usage 真实性＋公式对实测值精确成立")
-    @DisplayName("F111-10c: 真实上游 usage 真实性")
+    @Story("FEAT-111-A10: 真实上游轨——usage 真实性＋公式对实测值精确成立")
+    @DisplayName("FEAT-111-A10: 真实上游 usage 真实性")
     void realUpstreamUsageAuthenticity() throws Exception {
         String provider = System.getenv("LLM_PROVIDER");
         String model = System.getenv("LLM_MODEL");
@@ -370,7 +375,7 @@ class Feat111CostPricingIT {
                     (inputTokens + 2 * outputTokens) / 1e6);
             assertThat(cost).as("成本＝公式作用于实测 token 值（真实性链路无损）")
                     .isCloseTo((inputTokens + 2 * outputTokens) / 1e6, within(1e-9));
-            Allure.addAttachment("F111-10c 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A10 证据", "text/plain",
                     "provider=" + provider + " model=" + model + " input=" + inputTokens
                             + " output=" + outputTokens + " cost=" + cost);
         }

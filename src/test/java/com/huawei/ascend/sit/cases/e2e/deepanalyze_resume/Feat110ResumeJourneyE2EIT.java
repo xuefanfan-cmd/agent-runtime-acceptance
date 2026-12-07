@@ -25,20 +25,20 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-110 恢复主干旅程端到端（F110-01/02/05，F110-09 状态取证随行）。
+ * FEAT-110 恢复主干旅程端到端（FEAT-110-A01、FEAT-110-A02、FEAT-110-A05，FEAT-110-A09 状态取证随行）。
  *
  * <p>构造（109 已验证形态）：真模型驱动 write_file → actrule 默认 {@code *: ask} →
  * ask_user(permission_confirm) 挂起 → status 取证 → /resume（幂等键+属主头）→ 续跑至 done。
  *
  * <p>Oracle 主断言（L1 出口 1/2/4/8 + L2 §7.2，偏差双栏见各方法注记）：
  * <ul>
- *   <li>F110-01：202 {taskId,status:"resumed",duplicate:false,streamUrl}；原输入不重跑
+ *   <li>FEAT-110-A01：202 {taskId,status:"resumed",duplicate:false,streamUrl}；原输入不重跑
  *       （文件 marker 恰一次）；原 SSE 流接续（无第二个 start、seq 单调、唯一业务 done）；
  *       status 三态 awaiting_answer→resume_in_flight→none（DV-110-04：lastEventId 只断
  *       缓冲在时非空，GC 面不在此类）。</li>
- *   <li>F110-02：断连重连 Last-Event-ID 游标——重放帧不含断连前已见 id、seq 接续、
+ *   <li>FEAT-110-A02：断连重连 Last-Event-ID 游标——重放帧不含断连前已见 id、seq 接续、
  *       跨两段视角业务 done 恰一次（reconnect_done 哨兵不计）。</li>
- *   <li>F110-05：活跃/终态任务的 /resume 新键 → 409 ENGINE_TASK_NOT_RESUMABLE
+ *   <li>FEAT-110-A05：活跃/终态任务的 /resume 新键 → 409 ENGINE_TASK_NOT_RESUMABLE
  *       （resumeIneligible 两态同面——源码 6fd13012b 判据；无第二次执行）。</li>
  * </ul>
  */
@@ -76,17 +76,19 @@ class Feat110ResumeJourneyE2EIT {
         }
     }
 
-    /* ==================== F110-01 / F110-09 ==================== */
+    /* ==================== FEAT-110-A01 / FEAT-110-A09 ==================== */
 
+    @Tag("FEAT-110-A01")
+    @Tag("FEAT-110-A09")
     @Test
-    @Story("F110-01: /resume 基础恢复——202 受理、原 taskId、原输入不重跑、事件流接续原序号")
-    @DisplayName("F110-01/09: 基础恢复旅程与状态三态")
+    @Story("FEAT-110-A01: /resume 基础恢复——202 受理、原 taskId、原输入不重跑、事件流接续原序号")
+    @DisplayName("FEAT-110-A01、FEAT-110-A09: 基础恢复旅程与状态三态")
     void resumeJourney202CompletesWithoutRerun() throws Exception {
         String marker = "JOURNEY-MARKER-" + System.nanoTime();
         DaResumeSupport.SuspendedTask task = DaResumeSupport.startSuspendedTask(http, base,
                 workspaceRoot, "journey", marker, SSE_READ_TIMEOUT, SUSPEND_TIMEOUT_MILLIS);
 
-        // ---- F110-09 挂起态取证：awaiting_answer / resumable=true / lastEventId 非空 ----
+        // ---- FEAT-110-A09 挂起态取证：awaiting_answer / resumable=true / lastEventId 非空 ----
         HttpResponse<String> st = DaResumeSupport.status(http, base, task.taskId(), task.sessionId(),
                 Duration.ofSeconds(15));
         assertThat(st.statusCode()).as("status 查询 200").isEqualTo(200);
@@ -116,7 +118,7 @@ class Feat110ResumeJourneyE2EIT {
         assertThat(DaResumeSupport.jsonString(resp.body(), "streamUrl"))
                 .as("202 体 streamUrl 指向原任务事件流").isEqualTo("/api/agents/stream/" + task.taskId());
 
-        // ---- F110-09 续跑在途窗口取证（尽力抓取；响应过快则不强断，登记观察）----
+        // ---- FEAT-110-A09 续跑在途窗口取证（尽力抓取；响应过快则不强断，登记观察）----
         HttpResponse<String> st2 = DaResumeSupport.status(http, base, task.taskId(), task.sessionId(),
                 Duration.ofSeconds(15));
         String inFlightState = DaResumeSupport.jsonString(st2.body(), "resumeState");
@@ -130,21 +132,21 @@ class Feat110ResumeJourneyE2EIT {
         // ---- 等原流 EOF（done 后 SUT 关流）----
         List<SseFrame> frames = task.awaitReader(150_000);
         DaResumeSupport.dumpFrames(DUMP_DIR, task.sessionId() + "-journey.txt",
-                "case=F110-01/09 taskId=" + task.taskId() + " resumeStatus=" + resp.statusCode()
+                "case=FEAT-110-A01、FEAT-110-A09 taskId=" + task.taskId() + " resumeStatus=" + resp.statusCode()
                         + " resumeBody=" + resp.body() + " statusAfterResume=" + st2.body(), frames);
 
-        // ---- F110-01 主断言：原输入不重跑（write_file 只执行一次）----
+        // ---- FEAT-110-A01 主断言：原输入不重跑（write_file 只执行一次）----
         assertThat(Files.exists(expected)).as("恢复后文件必须存在: " + expected).isTrue();
         assertThat(Files.readString(expected).split(marker, -1).length - 1)
                 .as("marker 只出现一次（原输入不重跑、无第二个执行分支）").isEqualTo(1);
 
-        // ---- F110-01/02 事件流接续：同一逻辑任务恰一个 start、唯一业务 done、seq 单调 ----
+        // ---- FEAT-110-A01、FEAT-110-A02 事件流接续：同一逻辑任务恰一个 start、唯一业务 done、seq 单调 ----
         assertThat(frames.stream().filter(f -> "start".equals(f.event())).count())
                 .as("全程恰一个 start（/resume 不得产生第二个执行分支）").isEqualTo(1);
         assertThat(DaResumeSupport.countEvent(frames, DaResumeSupport.EVENT_DONE))
                 .as("唯一业务 done").isEqualTo(1);
 
-        // ---- F110-09 终态取证：resumeState=none / resumable=false ----
+        // ---- FEAT-110-A09 终态取证：resumeState=none / resumable=false ----
         HttpResponse<String> st3 = DaResumeSupport.status(http, base, task.taskId(), task.sessionId(),
                 Duration.ofSeconds(15));
         assertThat(DaResumeSupport.jsonString(st3.body(), "resumeState"))
@@ -152,18 +154,19 @@ class Feat110ResumeJourneyE2EIT {
         assertThat(DaResumeSupport.jsonBool(st3.body(), "resumable"))
                 .as("终态 resumable=false").isFalse();
 
-        // resume_in_flight 窗口取证结果记录（不强断——设计初稿 F110-04b 同款时序宽容）
-        Allure.addAttachment("F110-09 状态三态取证", "text/plain",
+        // resume_in_flight 窗口取证结果记录（不强断——设计初稿 FEAT-110-A30 同款时序宽容）
+        Allure.addAttachment("FEAT-110-A09 状态三态取证", "text/plain",
                 "awaiting=awaiting_answer/resumable=true; after-resume(resumeStatus=" + resp.statusCode()
                         + ")=resumeState=" + inFlightState + ",resumable=" + inFlightResumable
                         + "; terminal=none/false");
     }
 
-    /* ==================== F110-02 ==================== */
+    /* ==================== FEAT-110-A02 ==================== */
 
+    @Tag("FEAT-110-A02")
     @Test
-    @Story("F110-02: 断连重连 Last-Event-ID——seq 接续无重复、历史实时交界无重复、业务 done 恰一次")
-    @DisplayName("F110-02: 事件流连挂与游标重连")
+    @Story("FEAT-110-A02: 断连重连 Last-Event-ID——seq 接续无重复、历史实时交界无重复、业务 done 恰一次")
+    @DisplayName("FEAT-110-A02: 事件流连挂与游标重连")
     void streamReconnectContinuesSequence() throws Exception {
         String marker = "RECONNECT-MARKER-" + System.nanoTime();
         DaResumeSupport.SuspendedTask task = DaResumeSupport.startSuspendedTask(http, base,
@@ -195,7 +198,7 @@ class Feat110ResumeJourneyE2EIT {
             resumed.body().close();
         }
         DaResumeSupport.dumpFrames(DUMP_DIR, task.sessionId() + "-reconnect.txt",
-                "case=F110-02 taskId=" + task.taskId() + " lastEventId=" + lastId
+                "case=FEAT-110-A02 taskId=" + task.taskId() + " lastEventId=" + lastId
                         + " resumeBody=" + resp.body() + " beforeFrames=" + before.size()
                         + " afterFrames=" + after.size(), after);
 
@@ -231,11 +234,12 @@ class Feat110ResumeJourneyE2EIT {
                 .as("marker 只出现一次").isEqualTo(1);
     }
 
-    /* ==================== F110-05 ==================== */
+    /* ==================== FEAT-110-A05 ==================== */
 
+    @Tag("FEAT-110-A05")
     @Test
-    @Story("F110-05: 活跃/终态任务 /resume 新键 → 409 TASK_NOT_RESUMABLE、无第二次执行")
-    @DisplayName("F110-05: 活跃非待答 /resume 被拒")
+    @Story("FEAT-110-A05: 活跃/终态任务 /resume 新键 → 409 TASK_NOT_RESUMABLE、无第二次执行")
+    @DisplayName("FEAT-110-A05: 活跃非待答 /resume 被拒")
     void activeTaskResumeRejected409() throws Exception {
         // 无 ask 构造：纯问答不调工具——/resume 新键在「活跃非待答」或「终态」两态同面
         // 409 ENGINE_TASK_NOT_RESUMABLE（resumeIneligible 判据 6fd13012b：非在途即 notResumable）
@@ -281,7 +285,7 @@ class Feat110ResumeJourneyE2EIT {
         reader.join(150_000);
         List<SseFrame> all = List.copyOf(frames);
         DaResumeSupport.dumpFrames(DUMP_DIR, session + "-active409.txt",
-                "case=F110-05 taskId=" + taskId + " resumeStatus=" + resp.statusCode()
+                "case=FEAT-110-A05 taskId=" + taskId + " resumeStatus=" + resp.statusCode()
                         + " resumeBody=" + resp.body(), all);
 
         assertThat(resp.statusCode()).as("活跃/终态任务 /resume 新键应 409").isEqualTo(409);
@@ -295,11 +299,12 @@ class Feat110ResumeJourneyE2EIT {
         assertThat(doneCount).as("业务 done 至多一次（任务未因 resume 重启）").isLessThanOrEqualTo(1);
     }
 
-    /* ==================== F110-15 ==================== */
+    /* ==================== FEAT-110-A15 ==================== */
 
+    @Tag("FEAT-110-A15")
     @Test
-    @Story("F110-15: SUT 进程重启后注册表丢失——/resume 同 taskId 404、不新建执行；重启后新任务正常受理")
-    @DisplayName("F110-15: 进程重启负向（B-04 已核实 SutStack stop/start 复用原端口）")
+    @Story("FEAT-110-A15: SUT 进程重启后注册表丢失——/resume 同 taskId 404、不新建执行；重启后新任务正常受理")
+    @DisplayName("FEAT-110-A15: 进程重启负向（B-04 已核实 SutStack stop/start 复用原端口）")
     void restartLosesRegistry404() throws Exception {
         // 判据（B-04 核实 + r2 源码）：SutStack.stop(name) 停进程、start(name) 原端口重拉
         //（SutStack.java:315-360「Pin the original port」）；SUT registry 为内存态——重启后
@@ -346,15 +351,16 @@ class Feat110ResumeJourneyE2EIT {
                 SSE_READ_TIMEOUT, SUSPEND_TIMEOUT_MILLIS);
         assertThat(fresh.taskId()).as("重启后新任务受理").isNotEqualTo(taskBefore);
         fresh.awaitReader(60_000);
-        Allure.addAttachment("F110-15 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A15 证据", "text/plain",
                 "before=" + taskBefore + " 重启后: status 404 / resume 404 / 无新记录 / 新任务正常受理");
     }
 
-    /* ==================== F110-22 ==================== */
+    /* ==================== FEAT-110-A22 ==================== */
 
+    @Tag("FEAT-110-A22")
     @Test
-    @Story("F110-22: 取消槽位所有权——cancel A 只 abort A 的执行槽，并行任务 B 不受污染；待答任务（无执行体）cancel 协作收口")
-    @DisplayName("F110-22: 取消槽位归属隔离")
+    @Story("FEAT-110-A22: 取消槽位所有权——cancel A 只 abort A 的执行槽，并行任务 B 不受污染；待答任务（无执行体）cancel 协作收口")
+    @DisplayName("FEAT-110-A22: 取消槽位归属隔离")
     void cancelOwnsOnlyItsOwnSlot() throws Exception {
         // 判据（76bcad137 L2 §3.6/§7.4 + cancel 端点）：abort 仅当执行槽明确归属本任务；
         // 待答任务无执行体在场（run 边界已收尾）→ 目标守卫不发 abort，协作标记收口。
@@ -400,7 +406,7 @@ class Feat110ResumeJourneyE2EIT {
                 .as("B 完整收口").isEqualTo(1);
         assertThat(Files.readString(workspaceRoot.resolve(b.sessionId()).resolve(b.fileName()))
                 .split(b.marker(), -1).length - 1).as("B 文件只写一次").isEqualTo(1);
-        Allure.addAttachment("F110-22 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A22 证据", "text/plain",
                 "A cancelled（完整收口）；B 全程不受污染（待答→202→done→文件恰一次）");
     }
 

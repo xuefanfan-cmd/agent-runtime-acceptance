@@ -23,7 +23,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-110 恢复面金丝雀（F110-17，独立 SUT 实例——503 路径需要 max-concurrent-tasks=1）。
+ * FEAT-110 恢复面金丝雀（FEAT-110-A17，独立 SUT 实例——503 路径需要 max-concurrent-tasks=1）。
  *
  * <p>判据（被测制品 0.1.3-feat109111 = agent-solution common@6fd13012b）：
  * <ul>
@@ -36,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *       resume replayed——与①共用同一金丝雀 answer，两路径日志行不同、串一致）③503
  *       受理前失败回滚（resume rolled back outcome=busy）④受理后失败路径**以拒绝深渗
  *       替代**（answer=非批准词 → feedback=金丝雀原文进模型请求 payload——渗透深度不低于
- *       失败路径；受理后失败与 F110-12 绑定、必败语料不可控，登记替代并标 Oracle 注记）。</li>
+ *       失败路径；受理后失败与 FEAT-110-A12 绑定、必败语料不可控，登记替代并标 Oracle 注记）。</li>
  *   <li>事件流明文豁免注记：ask_user_answered 事件携带 answer 原文是产品有意行为
  *       （页面回显，#515），不属「日志与幂等记录」面——金丝雀断言只对 SUT 日志文件。</li>
  * </ul>
@@ -81,9 +81,10 @@ class Feat110ResumeCanaryE2EIT {
         }
     }
 
+    @Tag("FEAT-110-A17")
     @Test
-    @Story("F110-17: 首次受理/幂等命中/503 回滚/拒绝深渗四路径金丝雀——SUT 日志无明文")
-    @DisplayName("F110-17: 恢复面金丝雀取证")
+    @Story("FEAT-110-A17: 首次受理/幂等命中/503 回滚/拒绝深渗四路径金丝雀——SUT 日志无明文")
+    @DisplayName("FEAT-110-A17: 恢复面金丝雀取证")
     void canaryNeverInSutLogs() throws Exception {
         String c1 = "CANARY-C1-" + System.nanoTime(); // 首次受理+幂等命中（同键同载荷共用）
         String c3 = "CANARY-C3-" + System.nanoTime(); // 503 回滚+同键重试成功
@@ -126,7 +127,7 @@ class Feat110ResumeCanaryE2EIT {
         assertThat(busy.statusCode()).as("路径③池满 503").isEqualTo(503);
         // 同键重试成功（c3 金丝雀 answer 经历 503 请求、回滚日志、重试成功续跑三个日志面）。
         // run-20 教训：C 完成（done）后池槽释放仍可能滞后——同键重试本身也是合法重试
-        // （503=受理前失败键已回滚，F110-11 语义），退避循环到 202。
+        // （503=受理前失败键已回滚，FEAT-110-A11 语义），退避循环到 202。
         c.awaitReader(150_000);
         HttpResponse<String> retry = null;
         long retryDeadline = System.currentTimeMillis() + 60_000;
@@ -151,7 +152,7 @@ class Feat110ResumeCanaryE2EIT {
         assertThat(hits).as("SUT 日志不得出现任何金丝雀明文（日志脱敏面，L1 出口16/§5.1.8）")
                 .allSatisfy((canary, count) -> assertThat(count)
                         .as("金丝雀 %s 在 SUT 日志中的出现次数", canary).isZero());
-        Allure.addAttachment("F110-17 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A17 证据", "text/plain",
                 "logFile=" + sutLog + " logBytes=" + log.length()
                         + "; canary 命中计数=" + hits
                         + "; 路径覆盖=accepted/replayed/rolled-back-busy/denied-feedback"

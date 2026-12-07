@@ -23,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-109 workdir 执行期 containment（F109-21，r3 判据——!1179 S2 分类二分 + #755 三点加固后形态）。
+ * FEAT-109 workdir 执行期 containment（FEAT-109-A21，r3 判据——!1179 S2 分类二分 + #755 三点加固后形态）。
  *
  * <p><b>判据（被测制品 0.1.3-feat109111-r3 = agent-solution common@babb882b9，源码读出）：</b></p>
  * <ul>
@@ -39,7 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *       {@code execution start_failed: …}（DaHookRunner.summaryOf：failure().name().toLowerCase()）。
  *       status 字段两类同为 failed——**分类判据必须落在 summary，不得只断 status**。</li>
  *   <li>#755 点6：段名内 {@code ..}（如 reports..2026）合法放行——本类负向构造全部使用
- *       真实路径逃逸/删除，不使用 {@code ..} 子串形态（F109-16 越界面同纪律）。</li>
+ *       真实路径逃逸/删除，不使用 {@code ..} 子串形态（FEAT-109-A16 越界面同纪律）。</li>
  * </ul>
  *
  * <p><b>构造（完全确定性，无竞态）</b>：双 read_file 任务（read_file=allow 不挂起）；
@@ -164,9 +164,10 @@ class Feat109WorkdirContainmentE2EIT {
 
     /* ==================== 用例 ==================== */
 
+    @Tag("FEAT-109-A21")
     @Test
-    @Story("F109-21: 执行期换链逃逸 → BLOCKED_TARGET（安全拦截，进护栏证据轴），第二次工具被 deny")
-    @DisplayName("F109-21a: 受理后换链逃逸 → 执行期 BLOCKED_TARGET deny")
+    @Story("FEAT-109-A21: 执行期换链逃逸 → BLOCKED_TARGET（安全拦截，进护栏证据轴），第二次工具被 deny")
+    @DisplayName("FEAT-109-A21: 受理后换链逃逸 → 执行期 BLOCKED_TARGET deny")
     void swappedSymlinkEscapeBlockedAtExecution() throws Exception {
         // 每测试独立 workdir（run-02 教训：共享 W 被测试 B 删除后，测试 A 受理期 400）
         Path workdir = Files.createDirectories(commandRoot.resolve("wd-a-" + System.nanoTime()));
@@ -193,14 +194,15 @@ class Feat109WorkdirContainmentE2EIT {
         // containment：第二次 read 的内容不出现（工具被 deny，未执行）
         assertThat(contentSeen(frames, "content-B-"))
                 .as("逃逸后第二次 read_file 被 deny，工具不执行").isFalse();
-        Allure.addAttachment("F109-21a 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A21 证据", "text/plain",
                 "受理后换链（W→/etc 符号链接）→ H 第二次执行 hook_result status=failed"
                         + " + summary execution blocked_target；第二次 read 内容未出现（deny 生效）");
     }
 
+    @Tag("FEAT-109-A21")
     @Test
-    @Story("F109-21: 执行期目录删除 → START_FAILED（环境面，不进护栏证据轴），同样 fail-closed deny")
-    @DisplayName("F109-21b: 受理后删目录 → 执行期 START_FAILED deny（环境面分类）")
+    @Story("FEAT-109-A21: 执行期目录删除 → START_FAILED（环境面，不进护栏证据轴），同样 fail-closed deny")
+    @DisplayName("FEAT-109-A21: 受理后删目录 → 执行期 START_FAILED deny（环境面分类）")
     void deletedDirectoryStartFailedAtExecution() throws Exception {
         Path workdir = Files.createDirectories(commandRoot.resolve("wd-b-" + System.nanoTime()));
         // M 的变更动作：只删目录（环境失效——S2 裁决归 START_FAILED，退出护栏证据轴）
@@ -225,7 +227,7 @@ class Feat109WorkdirContainmentE2EIT {
         // fail-closed：工具同样不执行（执行失败族 fail-closed 姿态）
         assertThat(contentSeen(frames, "content-B-"))
                 .as("环境失效后第二次 read_file 同样被 deny（fail-closed）").isFalse();
-        Allure.addAttachment("F109-21b 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A21 证据", "text/plain",
                 "受理后删目录 → H 第二次执行 status=failed + summary execution start_failed"
                         + "（不与 blocked_target 混淆）；fail-closed deny 工具不执行");
     }

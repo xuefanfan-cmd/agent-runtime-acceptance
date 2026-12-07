@@ -28,7 +28,7 @@ import java.util.function.Consumer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-111 金丝雀端到端（F111-06，确定性执行体轨道）。
+ * FEAT-111 金丝雀端到端（FEAT-111-A06，确定性执行体轨道）。
  *
  * <p><b>判据（L1 出口 6）：</b>原文/工具结果/配置埋敏感语料 → 反思 provider 请求只含
  * 结构化字段（instruction/lessonCodes/errorFacts，{@code DaReflectionScheduler.diagnosticInput}
@@ -113,11 +113,12 @@ class Feat111ReflectionCanaryE2EIT {
         return s.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
-    /* ==================== F111-06 金丝雀 ==================== */
+    /* ==================== FEAT-111-A06 金丝雀 ==================== */
 
+    @Tag("FEAT-111-A06")
     @Test
-    @Story("F111-06: 原文/工具结果/配置金丝雀不进反思输入、不进记忆、不进记录与指标")
-    @DisplayName("F111-06: 三路金丝雀零泄漏")
+    @Story("FEAT-111-A06: 原文/工具结果/配置金丝雀不进反思输入、不进记忆、不进记录与指标")
+    @DisplayName("FEAT-111-A06: 三路金丝雀零泄漏")
     void canaryZeroLeakage() throws Exception {
         Canary canary = new Canary("CANARY-INPUT-" + System.nanoTime(),
                 "CANARY-TOOL-" + System.nanoTime(),
@@ -166,7 +167,7 @@ class Feat111ReflectionCanaryE2EIT {
                 }
                 assertThat(s.value()).as("指标值是数值").isFinite();
             }
-            Allure.addAttachment("F111-06 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A06 证据", "text/plain",
                     "canary.input=" + canary.input() + " reflectionBody=" + reflectionBody);
         }
     }

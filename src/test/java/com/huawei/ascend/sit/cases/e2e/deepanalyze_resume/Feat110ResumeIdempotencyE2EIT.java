@@ -25,7 +25,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-110 同键幂等族与错误面（F110-06 核心分支 + F110-10 错误矩阵）。
+ * FEAT-110 同键幂等族与错误面（FEAT-110-A06 核心分支 + FEAT-110-A10 错误矩阵）。
  *
  * <p>判据（被测制品 0.1.3-feat109111 = agent-solution common@6fd13012b，DaCompatController +
  * DaResumeIdempotencyStore 源码 2026-11-10 读出）：
@@ -35,14 +35,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>摘要语义：digestOf(strip(answer), toolCallId)——首尾空白差异=规范化等价同载荷；
  *       大小写不折叠 ⇒ "ok" 与 "OK" 是不同载荷 → 409 ENGINE_RESUME_CONFLICT。</li>
  *   <li>CONFLICT 时序注记：同键已登记 ⇒ 首发已受理（202 即固化）；纯挂起态的不同载荷
- *       并发冲突属「未落定三分支」受控时序面（F110-06 第 5 分支，第二批并发构造），
+ *       并发冲突属「未落定三分支」受控时序面（FEAT-110-A06 第 5 分支，第二批并发构造），
  *       本类只做首发后串行面。</li>
  *   <li>错误面校验顺序（同一 handler 内）：record 查找+属主（404）→ TTL 过期（404）→
  *       缺幂等键（400）→ answer 空白（400）→ toolCallId 非原值形态（400）→ 资格检查（409）。
  *       未知/跨任务 toolCallId 在资格检查后按 404 "Task not found" 同形拒绝且不消耗资格。</li>
  *   <li>r3 注记：DV-110-01/02 已随 !1181 撤销（等待可配置、长度上限面均按现行契约执行），
  *       503 等待面由 concurrentSameKeyWaitsForFirstSettle 承接、长度上限面由
- *       Feat110PayloadLimitsE2EIT 承接；取消态四格（duplicateAfterCancel）兼承 F110-26。</li>
+ *       Feat110PayloadLimitsE2EIT 承接；取消态四格（duplicateAfterCancel）兼承 FEAT-110-A26。</li>
  * </ul>
  */
 @Tag("e2e")
@@ -79,11 +79,12 @@ class Feat110ResumeIdempotencyE2EIT {
         }
     }
 
-    /* ==================== F110-06 幂等族 ==================== */
+    /* ==================== FEAT-110-A06 幂等族 ==================== */
 
+    @Tag("FEAT-110-A06")
     @Test
-    @Story("F110-06: 同键同载荷挂起态重放——200 duplicate:true、无第二次执行")
-    @DisplayName("F110-06a: 挂起态同键重放")
+    @Story("FEAT-110-A06: 同键同载荷挂起态重放——200 duplicate:true、无第二次执行")
+    @DisplayName("FEAT-110-A06: 挂起态同键重放")
     void duplicateWhileAwaiting() throws Exception {
         DaResumeSupport.SuspendedTask task = suspendTask("dup-await");
         String key = "idem-dupa-" + System.nanoTime();
@@ -104,7 +105,7 @@ class Feat110ResumeIdempotencyE2EIT {
 
         List<SseFrame> frames = task.awaitReader(150_000);
         DaResumeSupport.dumpFrames(DUMP_DIR, task.sessionId() + "-dupa.txt",
-                "case=F110-06a first=" + first.statusCode() + " replay=" + replay.statusCode()
+                "case=FEAT-110-A06 first=" + first.statusCode() + " replay=" + replay.statusCode()
                         + " replayBody=" + replay.body(), frames);
         assertThat(DaResumeSupport.countEvent(frames, "start"))
                 .as("重放不得产生第二个执行分支（start 恰一次）").isEqualTo(1);
@@ -115,9 +116,10 @@ class Feat110ResumeIdempotencyE2EIT {
                 .as("文件内容不因重放重复写入").isEqualTo(1);
     }
 
+    @Tag("FEAT-110-A06")
     @Test
-    @Story("F110-06: 终态后同键重放——200 duplicate:true（重放优先于终态检查，直至记录 TTL 过期）")
-    @DisplayName("F110-06b: 终态后同键重放")
+    @Story("FEAT-110-A06: 终态后同键重放——200 duplicate:true（重放优先于终态检查，直至记录 TTL 过期）")
+    @DisplayName("FEAT-110-A06: 终态后同键重放")
     void duplicateAfterTerminal() throws Exception {
         DaResumeSupport.SuspendedTask task = suspendTask("dup-term");
         String key = "idem-dupb-" + System.nanoTime();
@@ -134,15 +136,16 @@ class Feat110ResumeIdempotencyE2EIT {
         HttpResponse<String> replay = DaResumeSupport.resume(http, base, task.taskId(), task.sessionId(),
                 key, "允许", null, Duration.ofSeconds(30));
         DaResumeSupport.dumpFrames(DUMP_DIR, task.sessionId() + "-dupb.txt",
-                "case=F110-06b first=" + first.statusCode() + " replayBody=" + replay.body(), frames);
+                "case=FEAT-110-A06 first=" + first.statusCode() + " replayBody=" + replay.body(), frames);
         assertThat(replay.statusCode()).as("终态后同键重放 200（不因终态被拒）").isEqualTo(200);
         assertThat(DaResumeSupport.jsonBool(replay.body(), "duplicate"))
                 .as("终态后重放 duplicate:true").isTrue();
     }
 
+    @Tag("FEAT-110-A06")
     @Test
-    @Story("F110-06: 同键不同载荷——409 CONFLICT、不执行冲突载荷、无第二次执行")
-    @DisplayName("F110-06c: 同键不同载荷冲突")
+    @Story("FEAT-110-A06: 同键不同载荷——409 CONFLICT、不执行冲突载荷、无第二次执行")
+    @DisplayName("FEAT-110-A06: 同键不同载荷冲突")
     void conflictDifferentPayload() throws Exception {
         DaResumeSupport.SuspendedTask task = suspendTask("conflict");
         String key = "idem-dupc-" + System.nanoTime();
@@ -160,7 +163,7 @@ class Feat110ResumeIdempotencyE2EIT {
 
         List<SseFrame> frames = task.awaitReader(150_000);
         DaResumeSupport.dumpFrames(DUMP_DIR, task.sessionId() + "-dupc.txt",
-                "case=F110-06c first=" + first.statusCode() + " conflict=" + conflict.statusCode()
+                "case=FEAT-110-A06 first=" + first.statusCode() + " conflict=" + conflict.statusCode()
                         + " conflictBody=" + conflict.body(), frames);
 
         // 主断言：冲突请求未执行（无第二执行分支、文件按首次载荷只写一次）
@@ -173,9 +176,10 @@ class Feat110ResumeIdempotencyE2EIT {
                 .as("冲突载荷未产生额外写入").isEqualTo(1);
     }
 
+    @Tag("FEAT-110-A06")
     @Test
-    @Story("F110-06: 规范化等价载荷——首尾空白差异 strip 后同摘要 → 200 duplicate:true")
-    @DisplayName("F110-06d: 规范化等价（strip 等价）")
+    @Story("FEAT-110-A06: 规范化等价载荷——首尾空白差异 strip 后同摘要 → 200 duplicate:true")
+    @DisplayName("FEAT-110-A06: 规范化等价（strip 等价）")
     void normalizedEquivalentPayload() throws Exception {
         DaResumeSupport.SuspendedTask task = suspendTask("norm");
         String key = "idem-dupd-" + System.nanoTime();
@@ -188,16 +192,17 @@ class Feat110ResumeIdempotencyE2EIT {
         HttpResponse<String> replay = DaResumeSupport.resume(http, base, task.taskId(), task.sessionId(),
                 key, "  允许  ", null, Duration.ofSeconds(30));
         DaResumeSupport.dumpFrames(DUMP_DIR, task.sessionId() + "-dupd.txt",
-                "case=F110-06d replayBody=" + replay.body(), task.framesSnapshot());
+                "case=FEAT-110-A06 replayBody=" + replay.body(), task.framesSnapshot());
         assertThat(replay.statusCode()).as("strip 等价载荷重放 200").isEqualTo(200);
         assertThat(DaResumeSupport.jsonBool(replay.body(), "duplicate"))
                 .as("规范化等价重放 duplicate:true").isTrue();
         task.awaitReader(150_000);
     }
 
+    @Tag("FEAT-110-A06")
     @Test
-    @Story("F110-06: 摘要不折叠大小写——ok 与 OK 是不同载荷 → 409 CONFLICT")
-    @DisplayName("F110-06e: 大小写不同=不同载荷")
+    @Story("FEAT-110-A06: 摘要不折叠大小写——ok 与 OK 是不同载荷 → 409 CONFLICT")
+    @DisplayName("FEAT-110-A06: 大小写不同=不同载荷")
     void caseSensitiveDifferentPayload() throws Exception {
         DaResumeSupport.SuspendedTask task = suspendTask("case");
         String key = "idem-dupe-" + System.nanoTime();
@@ -209,16 +214,17 @@ class Feat110ResumeIdempotencyE2EIT {
         HttpResponse<String> conflict = DaResumeSupport.resume(http, base, task.taskId(), task.sessionId(),
                 key, "OK", null, Duration.ofSeconds(30));
         DaResumeSupport.dumpFrames(DUMP_DIR, task.sessionId() + "-dupe.txt",
-                "case=F110-06e conflictBody=" + conflict.body(), task.framesSnapshot());
+                "case=FEAT-110-A06 conflictBody=" + conflict.body(), task.framesSnapshot());
         assertThat(conflict.statusCode()).as("大小写不同=不同载荷 409").isEqualTo(409);
         assertThat(DaResumeSupport.jsonString(conflict.body(), "code"))
                 .as("409 code=ENGINE_RESUME_CONFLICT").isEqualTo("ENGINE_RESUME_CONFLICT");
         task.awaitReader(150_000);
     }
 
+    @Tag("FEAT-110-A06")
     @Test
-    @Story("F110-06: 跨 taskId 同键隔离——两个任务用同一键各自 202、互不 duplicate")
-    @DisplayName("F110-06f: 跨任务同键隔离")
+    @Story("FEAT-110-A06: 跨 taskId 同键隔离——两个任务用同一键各自 202、互不 duplicate")
+    @DisplayName("FEAT-110-A06: 跨任务同键隔离")
     void crossTaskKeyIsolation() throws Exception {
         DaResumeSupport.SuspendedTask a = suspendTask("iso-a");
         DaResumeSupport.SuspendedTask b = suspendTask("iso-b");
@@ -229,7 +235,7 @@ class Feat110ResumeIdempotencyE2EIT {
         HttpResponse<String> rb = DaResumeSupport.resume(http, base, b.taskId(), b.sessionId(),
                 sharedKey, "允许", null, Duration.ofSeconds(30));
         DaResumeSupport.dumpFrames(DUMP_DIR, a.sessionId() + "-isof.txt",
-                "case=F110-06f taskIdA=" + a.taskId() + " statusA=" + ra.statusCode() + " bodyA=" + ra.body()
+                "case=FEAT-110-A06 taskIdA=" + a.taskId() + " statusA=" + ra.statusCode() + " bodyA=" + ra.body()
                         + " taskIdB=" + b.taskId() + " statusB=" + rb.statusCode() + " bodyB=" + rb.body(),
                 List.of());
         assertThat(ra.statusCode()).as("任务 A 同键首发 202").isEqualTo(202);
@@ -245,11 +251,12 @@ class Feat110ResumeIdempotencyE2EIT {
                 .split(b.marker(), -1).length - 1).as("B 文件只写一次").isEqualTo(1);
     }
 
-    /* ==================== F110-10 错误矩阵 ==================== */
+    /* ==================== FEAT-110-A10 错误矩阵 ==================== */
 
+    @Tag("FEAT-110-A10")
     @Test
-    @Story("F110-10: 错误矩阵（已完成任务面）——缺键/空白 answer/toolCallId 畸形 400、错 session 404")
-    @DisplayName("F110-10a: 错误矩阵·400/404 面（已完成任务）")
+    @Story("FEAT-110-A10: 错误矩阵（已完成任务面）——缺键/空白 answer/toolCallId 畸形 400、错 session 404")
+    @DisplayName("FEAT-110-A10: 错误矩阵·400/404 面（已完成任务）")
     void errorMatrixValidationAndOwnership() throws Exception {
         // 已完成任务（record 在 TTL 内存续——400/404 校验先于资格检查，各非法形态可稳定构造）
         String session = "sess-f110-err-" + System.nanoTime();
@@ -298,16 +305,18 @@ class Feat110ResumeIdempotencyE2EIT {
         assertThat(unknown.statusCode()).as("未知 taskId 404").isEqualTo(404);
         assertThat(DaResumeSupport.jsonString(unknown.body(), "error"))
                 .isEqualTo("Task not found");
-        Allure.addAttachment("F110-10a 错误面", "text/plain",
+        Allure.addAttachment("FEAT-110-A10 错误面", "text/plain",
                 "wrongSession=" + wrongSession.statusCode() + " noKey=" + noKey.statusCode()
                         + " blankAnswer=" + blankAnswer.statusCode()
                         + " paddedToolCall=" + paddedToolCall.statusCode()
                         + " unknownTask=" + unknown.statusCode());
     }
 
+    @Tag("FEAT-110-A10")
+    @Tag("FEAT-110-A08")
     @Test
-    @Story("F110-10/08: 未知与跨任务 toolCallId 同形 404 且不消耗恢复资格（随后正确键可受理）")
-    @DisplayName("F110-10b: toolCallId 404 面与资格不消耗")
+    @Story("FEAT-110-A10、FEAT-110-A08: 未知与跨任务 toolCallId 同形 404 且不消耗恢复资格（随后正确键可受理）")
+    @DisplayName("FEAT-110-A10: toolCallId 404 面与资格不消耗")
     void unknownToolCallId404AndNotConsumed() throws Exception {
         DaResumeSupport.SuspendedTask task = suspendTask("tc404");
         String goodKey = "idem-tcgood-" + System.nanoTime();
@@ -331,7 +340,7 @@ class Feat110ResumeIdempotencyE2EIT {
                 goodKey, "允许", task.toolCallId(), Duration.ofSeconds(30));
         List<SseFrame> frames = task.awaitReader(150_000);
         DaResumeSupport.dumpFrames(DUMP_DIR, task.sessionId() + "-tc404.txt",
-                "case=F110-10b unknown=" + unknownTarget.statusCode()
+                "case=FEAT-110-A10 unknown=" + unknownTarget.statusCode()
                         + " cross=" + crossTask.statusCode() + " good=" + good.statusCode()
                         + " goodBody=" + good.body(), frames);
         assertThat(good.statusCode()).as("404 负向不消耗恢复资格——正确 toolCallId 仍受理 202")
@@ -341,9 +350,10 @@ class Feat110ResumeIdempotencyE2EIT {
                 .as("任务正常完成").isEqualTo(1);
     }
 
+    @Tag("FEAT-110-A06")
     @Test
-    @Story("F110-06: 并发同键同载荷——后到者撞 pending 预约等首发落定 → {恰一 202, 一 200 duplicate}")
-    @DisplayName("F110-06g: 并发同键等待落定（r2 等待机制正面格）")
+    @Story("FEAT-110-A06: 并发同键同载荷——后到者撞 pending 预约等首发落定 → {恰一 202, 一 200 duplicate}")
+    @DisplayName("FEAT-110-A06: 并发同键等待落定（r2 等待机制正面格）")
     void concurrentSameKeyWaitsForFirstSettle() throws Exception {
         // r2 判据（76bcad137 DaResumeIdempotencyStore §类注释 + find/register deadline）：
         // 撞 pending 预约的等待在**请求级 deadline**（idempotency-wait-timeout 缺省 10s）内进行——
@@ -373,7 +383,7 @@ class Feat110ResumeIdempotencyE2EIT {
         HttpResponse<String> duplicate = respA.statusCode() == 202 ? respB : respA;
         List<SseFrame> frames = task.awaitReader(150_000);
         DaResumeSupport.dumpFrames(DUMP_DIR, task.sessionId() + "-dupconc.txt",
-                "case=F110-06g A=" + respA.statusCode() + " " + respA.body()
+                "case=FEAT-110-A06 A=" + respA.statusCode() + " " + respA.body()
                         + " B=" + respB.statusCode() + " " + respB.body(), frames);
         assertThat(accepted).as("并发同键同载荷恰一个 202（首发受理）").isEqualTo(1);
         assertThat(duplicate.statusCode()).as("另一个经等待落定重放 200").isEqualTo(200);
@@ -440,13 +450,15 @@ class Feat110ResumeIdempotencyE2EIT {
     /* ==================== 私有工具 ==================== */
 
     /**
-     * F110-06 取消态四格（r3 补格）：受理后取消 → 同键重放 200 duplicate、不复活。
+     * FEAT-110-A06 取消态四格（r3 补格）：受理后取消 → 同键重放 200 duplicate、不复活。
      * 构造：两文件任务（两轮 ask）——ask1 挂起 → resume K（202）→ 工具 1 执行 → ask2 挂起
      * （确定性取消锚点，非"202 后立即 cancel"的竞态形态）→ /cancel → cancelled → 同键 K 重放。
      */
+    @Tag("FEAT-110-A06")
+    @Tag("FEAT-110-A26")
     @Test
-    @Story("F110-06/26: 取消后同键重放——200 duplicate:true、任务保持 cancelled 不复活（兼承 F110-26 待答取消收口面：取消收口完整＋幂等键失效＋重放不复活）")
-    @DisplayName("F110-06b/26: 取消态同键重放与待答取消收口")
+    @Story("FEAT-110-A06、FEAT-110-A26: 取消后同键重放——200 duplicate:true、任务保持 cancelled 不复活（兼承 FEAT-110-A26 待答取消收口面：取消收口完整＋幂等键失效＋重放不复活）")
+    @DisplayName("FEAT-110-A06/26: 取消态同键重放与待答取消收口")
     void duplicateAfterCancel() throws Exception {
         // ---- 两文件挂起（ask1）----
         String session = "sess-f110-idem-cancel-" + System.nanoTime();
@@ -529,7 +541,7 @@ class Feat110ResumeIdempotencyE2EIT {
                 "idem-cxl-new-" + System.nanoTime(), "允许", null, Duration.ofSeconds(30));
         assertThat(newKey.statusCode()).as("取消后新键 409（终态资格）").isEqualTo(409);
         reader.join(150_000);
-        Allure.addAttachment("F110-06 取消态证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A06 取消态证据", "text/plain",
                 "ask1→resume K 202→ask2→cancel→cancelled→同键重放 200 duplicate:true"
                         + "→保持 cancelled→新键 409");
     }

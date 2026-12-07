@@ -24,7 +24,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-109 场景层显式 deny 端到端（F109-04 的场景资产构造形态，独立 SUT 实例）。
+ * FEAT-109 场景层显式 deny 端到端（FEAT-109-A04 的场景资产构造形态，独立 SUT 实例）。
  *
  * <p>判据（run-06 后读齐）：
  * <ul>
@@ -89,9 +89,10 @@ class Feat109DenyE2EIT {
         }
     }
 
+    @Tag("FEAT-109-A04")
     @Test
-    @Story("F109-04: 场景层显式 deny——bash 直接拒绝且不弹确认")
-    @DisplayName("F109-04: 场景 deny 无确认入口")
+    @Story("FEAT-109-A04: 场景层显式 deny——bash 直接拒绝且不弹确认")
+    @DisplayName("FEAT-109-A04: 场景 deny 无确认入口")
     void scenarioDenyRejectsWithoutConfirm() throws Exception {
         String session = "sess-f109-scdeny-" + System.nanoTime();
         String input = "使用 bash 工具执行命令 echo sit-f109-deny-probe-" + System.nanoTime()
@@ -131,7 +132,7 @@ class Feat109DenyE2EIT {
                         && f.data().contains("\"kind\":\"permission_confirm\"")
                         && "bash".equals(f.field("toolName"))))
                 .as("deny 路径不弹 bash 确认（无虚假确认入口）").isTrue();
-        Allure.addAttachment("F109-04 场景 deny 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A04 场景 deny 证据", "text/plain",
                 "帧数=" + frames.size() + " confirmSeen=" + confirmSeen + " deniedSeen=" + deniedSeen);
     }
 }

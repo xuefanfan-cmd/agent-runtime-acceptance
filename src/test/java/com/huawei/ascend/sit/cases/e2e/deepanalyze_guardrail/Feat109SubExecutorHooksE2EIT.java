@@ -25,7 +25,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-109 子执行体 hooks 事件面（F109-23 成员型 + F109-24 成员型快照半面）。
+ * FEAT-109 子执行体 hooks 事件面（FEAT-109-A23 成员型 + FEAT-109-A24 成员型快照半面）。
  *
  * <p><b>判据（被测制品 0.1.3-feat109111-r3 = common@babb882b9，源码读出）：</b></p>
  * <ul>
@@ -38,16 +38,16 @@ import static org.assertj.core.api.Assertions.assertThat;
  *       （代码自述"团队归属在任务执行线程上没有工具上下文，经轨迹作用域声明"）⇒
  *       memberRuntime 的 {@code DaToolContextHolder.get()} 为空 ⇒ 成员 scoped 工具为空、
  *       runMember 不建档别名 ⇒ 成员工具调用既无工具可用、hooks 链也不可达（run-02b
- *       复核：成员 read_file 尝试落"读取失败"、hook_result 零触发，与 r2 F111-20 探针
- *       "脚本工具调用对成员无效"同源）。⇒ F109-23 的「编排成员」构造改走
+ *       复核：成员 read_file 尝试落"读取失败"、hook_result 零触发，与 r2 FEAT-111-A20 探针
+ *       "脚本工具调用对成员无效"同源）。⇒ FEAT-109-A23 的「编排成员」构造改走
  *       <b>workflow_run 工具线程路径</b>（caller 在场→别名建档→hooks 可达）；
  *       teamId 直派路径的成员工具/hooks 面作为本批观测留档（不判产品缺陷——L1 出口 7
  *       的「编排成员」归属哪条路径属设计口径问题，需设计者裁决）。</li>
  *   <li>成员模板工具族 MEMBER_TOOLS 含 read_file（DaWorkflowRunner:84）；
  *       workflow_run 支持内联 agents（WorkflowRunTool inputParams）。</li>
- *   <li>F109-23 判据：成员型 PreToolUse / PostToolUse / PostToolUseFailure 逐型到达、
+ *   <li>FEAT-109-A23 判据：成员型 PreToolUse / PostToolUse / PostToolUseFailure 逐型到达、
  *       与父任务关联可溯、失败不导致会话中断。</li>
- *   <li>F109-24 半面：成员全程共用发起时任务快照（同一 hookId 在成员调用上触发）。</li>
+ *   <li>FEAT-109-A24 半面：成员全程共用发起时任务快照（同一 hookId 在成员调用上触发）。</li>
  *   <li><b>插件型（2026-11-19 已构造，docs#54 裁决=选项 2 自建 fixture）</b>：插件 fixture
  *       （plugin.json＋JS 工具导出 name/description/execute(input)＋agent markdown frontmatter）
  *       ＋ deepanalyze.plugins.root＋Node 运行时（DaPluginTools tool-host.mjs stdio MCP）；
@@ -80,7 +80,7 @@ class Feat109SubExecutorHooksE2EIT {
         workspaceRoot = Files.createTempDirectory("feat109-subexec-ws");
         stack = DaCompatGuardrailSupport.guardrailStack(config, agent -> agent
                 .property("deepanalyze.workspace.root", workspaceRoot.toAbsolutePath().toString())
-                // F111-20 因果闭合观测：terminal fact 为 DEBUG 级，本类注入 DEBUG 级别
+                // FEAT-111-A20 因果闭合观测：terminal fact 为 DEBUG 级，本类注入 DEBUG 级别
                 .property("logging.level.com.openjiuwen.da", "DEBUG")).start();
         http = DaCompatGuardrailSupport.newHttpClient();
         base = stack.client(DaCompatGuardrailSupport.AGENT).getBaseUrl();
@@ -135,9 +135,10 @@ class Feat109SubExecutorHooksE2EIT {
 
     /* ==================== 用例 ==================== */
 
+    @Tag("FEAT-109-A23")
     @Test
-    @Story("F109-23: 成员型 PreToolUse/PostToolUse/PostToolUseFailure 逐型到达、可溯父任务、会话不中断")
-    @DisplayName("F109-23: 编排成员 hooks 事件逐型触发（workflow_run 路径）")
+    @Story("FEAT-109-A23: 成员型 PreToolUse/PostToolUse/PostToolUseFailure 逐型到达、可溯父任务、会话不中断")
+    @DisplayName("FEAT-109-A23: 编排成员 hooks 事件逐型触发（workflow_run 路径）")
     void memberExecutorHooksFirePerType() throws Exception {
         String session = "sess-f109sub-" + System.nanoTime();
         String fileA = "subexec-a-" + System.nanoTime() + ".txt";
@@ -171,14 +172,15 @@ class Feat109SubExecutorHooksE2EIT {
         assertThat(frames.stream().anyMatch(f -> "done".equals(f.event())
                 && f.data() != null && f.data().contains("\"status\":\"completed\"")))
                 .as("成员工具失败不拖垮会话（任务 completed）").isTrue();
-        Allure.addAttachment("F109-23 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A23 证据", "text/plain",
                 "workflow_run 单步成员：pre≥2 post≥1 postfail≥1，hook_result 带 taskId；终态 completed；"
                         + "dump=target/f109-dump/" + session + ".txt");
     }
 
+    @Tag("FEAT-109-A24")
     @Test
-    @Story("F109-24: 成员型快照半面——成员全程共用发起时任务快照（同一 hookId 在成员调用上触发）")
-    @DisplayName("F109-24: 成员型 hooks 快照传播（半面）")
+    @Story("FEAT-109-A24: 成员型快照半面——成员全程共用发起时任务快照（同一 hookId 在成员调用上触发）")
+    @DisplayName("FEAT-109-A24: 成员型 hooks 快照传播（半面）")
     void memberUsesTaskHooksSnapshot() throws Exception {
         String session = "sess-f109snap-" + System.nanoTime();
         String fileA = "snap-a-" + System.nanoTime() + ".txt";
@@ -194,12 +196,12 @@ class Feat109SubExecutorHooksE2EIT {
         long preCount = frames.stream().filter(f -> f.data() != null
                 && f.data().contains("\"hookId\":\"sub-pre\"")).count();
         assertThat(preCount).as("成员 read_file 触发任务快照 hook（快照传播面）").isGreaterThanOrEqualTo(1);
-        Allure.addAttachment("F109-24 半面证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A24 半面证据", "text/plain",
                 "runtimeConfig 单 hook 经任务快照在成员 read_file 上触发 preCount=" + preCount
                         + "；插件/委托两型快照一致性未构造（登记恢复条件见类注释）");
     }
 
-    /* ==================== F111-20：GUARDRAIL_DENIED 因果闭合黑盒正/负向（2026-11-18，
+    /* ==================== FEAT-111-A20：GUARDRAIL_DENIED 因果闭合黑盒正/负向（2026-11-18，
      * docs#49 裁决选 A 落地后的黑盒验收——裁决口径 3：正向命中 + 「有 denied 但失败另有原因」负向） ====================
      * 判据（实现前已读，r4 基线 DaDegradationSupport.classify 判定序）：GUARDRAIL_DENIED＝failed
      * ∧ guardrailCausalEvidence（成员 error 信封失败 ∧ 本 invocation 工具尝试全部被拒——callId 级
@@ -219,9 +221,10 @@ class Feat109SubExecutorHooksE2EIT {
      * 负向有效子集；「failed+另有因」形态 NOT_OBSERVED 登记）。
      */
 
+    @Tag("FEAT-111-A20")
     @Test
-    @Story("F111-20: GUARDRAIL_DENIED 正向——成员只读工具 ask fail-closed deny 因果闭合")
-    @DisplayName("F111-20: 正向 GUARDRAIL_DENIED（成员 deny 因果闭合）")
+    @Story("FEAT-111-A20: GUARDRAIL_DENIED 正向——成员只读工具 ask fail-closed deny 因果闭合")
+    @DisplayName("FEAT-111-A20: 正向 GUARDRAIL_DENIED（成员 deny 因果闭合）")
     void guardrailDeniedCausalClosurePositive() throws Exception {
         com.huawei.ascend.sit.config.TestConfig cfg = TestConfig.load();
         Path ws = Files.createTempDirectory("feat111gd-ws");
@@ -299,7 +302,7 @@ class Feat109SubExecutorHooksE2EIT {
                         "NOT_OBSERVED——GUARDRAIL_DENIED 正向黑盒构造受限（成员 deny 后模型绕行→completed，"
                                 + "四形态穷尽见批次记录 §26.3）；本格已实证 deny 机制（fail-closed 证据）"
                                 + "与 r4 口径行为（deny 共现不误分类）");
-                Allure.addAttachment("F111-20 正向证据", "text/plain",
+                Allure.addAttachment("FEAT-111-A20 正向证据", "text/plain",
                         "taskId=" + tid + " causalHit=" + causalHit
                                 + "（deny 机制证据与口径行为见 dump）");
             }
@@ -323,9 +326,10 @@ class Feat109SubExecutorHooksE2EIT {
         }
     }
 
+    @Tag("FEAT-111-A20")
     @Test
-    @Story("F111-20: 负向——denied occurrence 在场但终态非 failed 时不得归 GUARDRAIL_DENIED")
-    @DisplayName("F111-20: 负向 occurrence 不改写非 failed 终态")
+    @Story("FEAT-111-A20: 负向——denied occurrence 在场但终态非 failed 时不得归 GUARDRAIL_DENIED")
+    @DisplayName("FEAT-111-A20: 负向 occurrence 不改写非 failed 终态")
     void guardrailDeniedOccurrenceDoesNotOverrideClassification() throws Exception {
         long logOffset = logLength();
         // ConfirmLoop 形态：write_file ask 挂起 → 用户拒绝 → 模型收尾 → 终态 completed
@@ -396,7 +400,7 @@ class Feat109SubExecutorHooksE2EIT {
                 .containsPattern("terminal fact taskId=" + taskId + " class=COMPLETED");
         assertThat(tail.contains("taskId=" + taskId + " class=GUARDRAIL_DENIED"))
                 .as("负向：该任务不得归 GUARDRAIL_DENIED").isFalse();
-        Allure.addAttachment("F111-20 负向证据", "text/plain",
+        Allure.addAttachment("FEAT-111-A20 负向证据", "text/plain",
                 "denied occurrence（用户拒绝）+ 终态 completed → class=COMPLETED；"
                         + "「failed+另有因」全语义构造受限（stub script/mainError 互斥），NOT_OBSERVED 登记");
     }
@@ -426,7 +430,7 @@ class Feat109SubExecutorHooksE2EIT {
         }
     }
 
-    /* ==================== F109-23/24 插件型（2026-11-19，docs#54 裁决=选项 2 自建 fixture） ====================
+    /* ==================== FEAT-109-A23、FEAT-109-A24 插件型（2026-11-19，docs#54 裁决=选项 2 自建 fixture） ====================
      * 判据（L1 §97 条款 8：插件子 Agent 分别触发 PreToolUse/PostToolUse，事件携带原任务关联且快照一致；
      * docs#54 裁决 17:48）：插件 fixture（plugin.json＋JS 工具导出 name/description/execute(input)＋
      * agent markdown frontmatter）＋ deepanalyze.plugins.root＋Node 运行时（DaPluginTools tool-host.mjs stdio MCP）。
@@ -504,14 +508,14 @@ class Feat109SubExecutorHooksE2EIT {
                 + "\"matcher\":\"plugin_echo\",\"enabled\":true,\"config\":{\"command\":\"true\"}}";
     }
 
-    /* ==================== F111-20b：拒绝耗尽（docs#49 裁决口径——2026-11-20 补格轮） ====================
+    /* ==================== FEAT-111-A20：拒绝耗尽（docs#49 裁决口径——2026-11-20 补格轮） ====================
      * 判据（docs#49 裁决 17:48 关单条件一）：关键只读工具持续被 deny、成员无其他可行路径、
-     * 拒绝耗尽失败。构造（stub 确定性——现有 F111-20 正向（ask fail-closed 单拒）在真实网关上
+     * 拒绝耗尽失败。构造（stub 确定性——现有 FEAT-111-A20 正向（ask fail-closed 单拒）在真实网关上
      * 四形态穷尽皆因模型绕行 NOT_OBSERVED（§26.3/26.19）；stub 脚本化成员重试直至轮次耗尽：
      * 构造＝actrail 形态（read_file: ask→成员 fail-closed deny→permissionRail 账本）＋stub 确定性重试，
      * exit 0 非 NONZERO_EXIT——执行失败族不进证据轴，DaHookRunner.isGuardrailEvidence）→
      * 成员每轮 read_file 被拒 → 脚本驱动重试 → 轮次耗尽成员失败 → 任务 failed＋
-     * 分类 GUARDRAIL_DENIED（DEBUG terminal fact，与现有 F111-20 同观测面）。
+     * 分类 GUARDRAIL_DENIED（DEBUG terminal fact，与现有 FEAT-111-A20 同观测面）。
      */
 
     /** main 路径免暂停 deny hook：grep（仅 main 调用）exit 0＋{"allowed":false}＝DENY verdict。 */
@@ -521,9 +525,10 @@ class Feat109SubExecutorHooksE2EIT {
                 + "\"config\":{\"command\":\"echo '{\\\"allowed\\\":false}'\"}}";
     }
 
+    @Tag("FEAT-111-A20")
     @Test
-    @Story("F111-20b: 拒绝耗尽——成员确定性重复调用被拒只读工具直至轮次耗尽→denied→成员失败→任务终态因果链")
-    @DisplayName("F111-20b: 拒绝耗尽正向（stub 确定性重试）")
+    @Story("FEAT-111-A20: 拒绝耗尽——成员确定性重复调用被拒只读工具直至轮次耗尽→denied→成员失败→任务终态因果链")
+    @DisplayName("FEAT-111-A20: 拒绝耗尽正向（stub 确定性重试）")
     void denyExhaustionPositive() throws Exception {
         com.huawei.ascend.sit.config.TestConfig cfg = com.huawei.ascend.sit.config.TestConfig.load();
         String session = "sess-f111gd20b-" + System.nanoTime();
@@ -533,7 +538,7 @@ class Feat109SubExecutorHooksE2EIT {
         Files.createDirectories(taskDir);
         Files.writeString(taskDir.resolve(fileA), "content-" + System.nanoTime());
         // 场景 actrule：read_file 配 ask（合并取严——成员只读工具命中 ask 即 fail-closed deny，
-        // 与现有 F111-20 正向同形态；即建即删）
+        // 与现有 FEAT-111-A20 正向同形态；即建即删）
         Path scenarioDir = Path.of(System.getProperty("basedir",
                 System.getProperty("user.dir"))).resolve("scenarios/f111gd20b/governance");
         Files.createDirectories(scenarioDir);
@@ -611,7 +616,7 @@ class Feat109SubExecutorHooksE2EIT {
             HttpResponse<String> st = DaCompatGuardrailSupport.get(http, base,
                     "/api/agents/status/" + taskId, Duration.ofSeconds(30),
                     Map.of("X-Da-Session-Id", session));
-            // 主断言：DEBUG terminal fact 分类=GUARDRAIL_DENIED（offset 截段，与 F111-20 同观测面）；
+            // 主断言：DEBUG terminal fact 分类=GUARDRAIL_DENIED（offset 截段，与 FEAT-111-A20 同观测面）；
             // 有界轮询 15s——terminal fact 落笔与 readFrames 超时返回同秒竞态（run-31 实测）不可单次读
             String tail = logTail(logOffset);
             // terminal fact 落笔比 readFrames 超时晚 ~20s（SSE 取消→forceFinish→classify 链）——60s 窗
@@ -630,7 +635,7 @@ class Feat109SubExecutorHooksE2EIT {
             }
             assertThat(tail.contains("taskId=" + taskId + " class=GUARDRAIL_DENIED"))
                     .as("拒绝耗尽失败分类=GUARDRAIL_DENIED（因果链 closed，terminal fact 权威面）").isTrue();
-            Allure.addAttachment("F111-20b 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A20 证据", "text/plain",
                     "成员 PERMISSION_DENIED " + denyCount + " 次＋main grep-deny " + grepDenyCount + " 次；任务 failed；分类 GUARDRAIL_DENIED；"
                             + "dump=target/f109-dump/" + session + ".txt");
         } finally {
@@ -638,7 +643,7 @@ class Feat109SubExecutorHooksE2EIT {
         }
     }
 
-    /* ==================== F111-20c：混合失败负向（docs#49 裁决口径——2026-11-21 补格轮，#788 已合 !1202/!1215） ====================
+    /* ==================== FEAT-111-A20：混合失败负向（docs#49 裁决口径——2026-11-21 补格轮，#788 已合 !1202/!1215） ====================
      * 判据（docs#49 裁决口径 3）：普通 error／其他成员无关失败／拒后正常完成均不得归入
      * GUARDRAIL_DENIED。构造（stub 确定性）：成员第 1 轮 read_file ask-deny（留拒后 occurrence，
      * permissionRail 记 1 denial）→第 2 轮成员模型调用 stub error:500（普通 error→core error
@@ -647,9 +652,10 @@ class Feat109SubExecutorHooksE2EIT {
      * 拒后 occurrence 不翻转分类：terminal fact class≠GUARDRAIL_DENIED。
      */
 
+    @Tag("FEAT-111-A20")
     @Test
-    @Story("F111-20c: 负向混合失败——拒后 occurrence＋普通 error 失败不归 GUARDRAIL_DENIED（#788 收窄）")
-    @DisplayName("F111-20c: 混合失败不误分类（负向）")
+    @Story("FEAT-111-A20: 负向混合失败——拒后 occurrence＋普通 error 失败不归 GUARDRAIL_DENIED（#788 收窄）")
+    @DisplayName("FEAT-111-A20: 混合失败不误分类（负向）")
     void mixedFailureNotGuardrailClassified() throws Exception {
         com.huawei.ascend.sit.config.TestConfig cfg = com.huawei.ascend.sit.config.TestConfig.load();
         String session = "sess-f111gd20c-" + System.nanoTime();
@@ -737,7 +743,7 @@ class Feat109SubExecutorHooksE2EIT {
             assertThat(factLine.contains("GUARDRAIL_DENIED"))
                     .as("混合失败（拒后 occurrence＋普通 error）不得分类 GUARDRAIL_DENIED——实测 " + factLine)
                     .isFalse();
-            Allure.addAttachment("F111-20c 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A20 证据", "text/plain",
                     "拒后 occurrence PERMISSION_DENIED×" + denyCount + "＋成员普通 error:500；终态分类=" + factLine);
         } finally {
             deleteRecursively(scenarioDir.getParent().getParent());
@@ -820,9 +826,10 @@ class Feat109SubExecutorHooksE2EIT {
                 java.nio.charset.StandardCharsets.UTF_8);
     }
 
+    @Tag("FEAT-109-A23")
     @Test
-    @Story("F109-23: 插件型 PreToolUse/PostToolUse/PostToolUseFailure 逐型到达、可溯父任务、会话不中断")
-    @DisplayName("F109-23: 插件子 Agent hooks 事件逐型触发（task_tool＋插件 fixture）")
+    @Story("FEAT-109-A23: 插件型 PreToolUse/PostToolUse/PostToolUseFailure 逐型到达、可溯父任务、会话不中断")
+    @DisplayName("FEAT-109-A23: 插件子 Agent hooks 事件逐型触发（task_tool＋插件 fixture）")
     void pluginExecutorHooksFirePerType() throws Exception {
         String session = "sess-f109plug-" + System.nanoTime();
         String marker = "PLUGIN-MARKER-" + System.nanoTime();
@@ -875,7 +882,7 @@ class Feat109SubExecutorHooksE2EIT {
                 assertThat(frames.stream().anyMatch(f -> "done".equals(f.event())
                         && f.data() != null && f.data().contains("\"status\":\"completed\"")))
                         .as("插件工具失败不拖垮会话（任务 completed）").isTrue();
-                Allure.addAttachment("F109-23 插件型证据", "text/plain",
+                Allure.addAttachment("FEAT-109-A23 插件型证据", "text/plain",
                         "stub 三步序列 task_tool→plugin_echo→plugin_echo_fail；pre/post/postfail 逐型到达＋taskId 可溯；"
                                 + "allow 注入=scenarios/f109plug-allow；dump=target/f109-dump/" + session + ".txt");
             }
@@ -890,9 +897,10 @@ class Feat109SubExecutorHooksE2EIT {
         }
     }
 
+    @Tag("FEAT-109-A24")
     @Test
-    @Story("F109-24: 插件型快照半面——插件子 Agent 全程共用发起时任务快照（同一 hookId 在插件工具调用上触发）")
-    @DisplayName("F109-24: 插件型 hooks 快照传播（半面）")
+    @Story("FEAT-109-A24: 插件型快照半面——插件子 Agent 全程共用发起时任务快照（同一 hookId 在插件工具调用上触发）")
+    @DisplayName("FEAT-109-A24: 插件型 hooks 快照传播（半面）")
     void pluginUsesTaskHooksSnapshot() throws Exception {
         String session = "sess-f109plug-snap-" + System.nanoTime();
         String marker = "PLUGIN-SNAP-" + System.nanoTime();
@@ -923,7 +931,7 @@ class Feat109SubExecutorHooksE2EIT {
             long pre = frames.stream().filter(f -> f.data() != null
                     && f.data().contains("\"hookId\":\"plug-pre\"")).count();
             assertThat(pre).as("插件工具调用触发任务快照 hook（快照传播面）").isGreaterThanOrEqualTo(1);
-            Allure.addAttachment("F109-24 插件型半面证据", "text/plain",
+            Allure.addAttachment("FEAT-109-A24 插件型半面证据", "text/plain",
                     "runtimeConfig 单 hook（plug-pre→plugin_echo）经任务快照在插件工具调用上触发 preCount=" + pre);
         }
     }

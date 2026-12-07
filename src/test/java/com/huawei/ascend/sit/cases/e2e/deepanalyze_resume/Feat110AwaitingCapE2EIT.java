@@ -22,7 +22,7 @@ import java.time.Duration;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-110 待答名额满载（F110-20；独立 SUT 实例——max-awaiting-tasks=1）。
+ * FEAT-110 待答名额满载（FEAT-110-A20；独立 SUT 实例——max-awaiting-tasks=1）。
  *
  * <p>判据（被测制品 0.1.3-feat109111-r2 = agent-solution common@76bcad137）：
  * <ul>
@@ -70,9 +70,10 @@ class Feat110AwaitingCapE2EIT {
         }
     }
 
+    @Tag("FEAT-110-A20")
     @Test
-    @Story("F110-20: 待答名额满（=1）新任务受理 503 全拒不建档，名额回落（A 恢复完成）后 B 重新受理成功")
-    @DisplayName("F110-20: 待答名额满载与回落")
+    @Story("FEAT-110-A20: 待答名额满（=1）新任务受理 503 全拒不建档，名额回落（A 恢复完成）后 B 重新受理成功")
+    @DisplayName("FEAT-110-A20: 待答名额满载与回落")
     void awaitingCapRejectsThenRecovers() throws Exception {
         // A 挂起（占 1 名额）
         DaResumeSupport.SuspendedTask a = DaResumeSupport.startSuspendedTask(http, base, workspaceRoot,
@@ -171,7 +172,7 @@ class Feat110AwaitingCapE2EIT {
             Thread.sleep(2_000);
         }
         assertThat(term).as("B 最终收口").isEqualTo("completed");
-        Allure.addAttachment("F110-20 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A20 证据", "text/plain",
                 "cap=1; B 触顶 503 ENGINE_BUSY（不建档）；A 完成后 B 重新受理→挂起→202 恢复→completed");
     }
 

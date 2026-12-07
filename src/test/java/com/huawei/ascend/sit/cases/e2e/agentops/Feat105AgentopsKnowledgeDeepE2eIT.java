@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * FEAT-105 e2e 批：Knowledge 深场景（B03/B05/B06/B08/B09/B10/B13）。
+ * FEAT-105 e2e 批：Knowledge 深场景（FEAT-105-B03/FEAT-105-B05/FEAT-105-B06/FEAT-105-B08/FEAT-105-B09/FEAT-105-B10/FEAT-105-B13）。
  *
  * <p>⚠️ 当前全部被 #839 阻塞（embedding 调用路径断裂，temporary_write 0/1）——
  * PR !1284 修复合入后即可执行。本类为预写测试代码，等修复后立即可跑。</p>
@@ -200,12 +200,13 @@ class Feat105AgentopsKnowledgeDeepE2eIT {
         return byKind;
     }
 
-    // ---------- 105-B03 召回口径 ----------
+    // ---------- FEAT-105-B03 召回口径 ----------
 
+    @Tag("FEAT-105-B03")
     @Test
     @Order(1)
-    @Story("b03.recall-criteria: NFKC 归一 + 分母固定 + 异常≠miss + 公式复算")
-    @DisplayName("B03: 召回报告逐行复算=分母/命中数，NFKC 归一覆盖全角分类")
+    @Story("FEAT-105-B03.recall-criteria: NFKC 归一 + 分母固定 + 异常≠miss + 公式复算")
+    @DisplayName("FEAT-105-B03: 召回报告逐行复算=分母/命中数，NFKC 归一覆盖全角分类")
     void b03RecallCriteria() throws Exception {
         // 语料含全角分类"ｆｉｎａｎｃｅ"（NFKC 归一后=f"inance"）
         byte[] qa = qaBytes("b03", List.<String[]>of(
@@ -215,7 +216,7 @@ new String[]{"报销流程？", "提交票据。", "finance"},
         JsonNode created = submitKnowledge("b03", "feat105_deep_b03", 0, 1, 3, qa);
         String jobId = created.get("job_id").asText();
         String st = pollTerminal(jobId, 600);
-        assertEquals("succeeded", st, "B03 应 succeeded：" + st);
+        assertEquals("succeeded", st, "FEAT-105-B03 应 succeeded：" + st);
         // 断言召回报告：分母=3（全部有效 QA）、NFKC 归一后全角=f半角、异常不计 miss
         JsonNode detail = getJob(jobId);
         assertEquals("target_met", detail.path("business_outcome").asText(),
@@ -245,12 +246,13 @@ new String[]{"报销流程？", "提交票据。", "finance"},
                 + "category_recall=" + recall.path("category_recall") + "）");
     }
 
-    // ---------- 105-B05 质检阻断 ----------
+    // ---------- FEAT-105-B05 质检阻断 ----------
 
+    @Tag("FEAT-105-B05")
     @Test
     @Order(2)
-    @Story("b05.quality-blocked: 质检发现问题→quality_blocked（业务结论非技术失败）")
-    @DisplayName("B05: succeeded + quality_blocked")
+    @Story("FEAT-105-B05.quality-blocked: 质检发现问题→quality_blocked（业务结论非技术失败）")
+    @DisplayName("FEAT-105-B05: succeeded + quality_blocked")
     void b05QualityBlocked() throws Exception {
         // 质检阻断需要模型产出的候选触发质检规则——依赖模型行为
         // 使用含重复内容的 QA 诱发重复候选 → 质检发现重复
@@ -260,19 +262,20 @@ new String[]{"报销流程？", "提交票据和申请单。", "finance"},
         JsonNode created = submitKnowledge("b05", "feat105_deep_b05", 0, 1, 3, qa);
         String jobId = created.get("job_id").asText();
         String st = pollTerminal(jobId, 600);
-        assertEquals("succeeded", st, "B05 应 succeeded（quality_blocked 是业务结论）：" + st);
+        assertEquals("succeeded", st, "FEAT-105-B05 应 succeeded（quality_blocked 是业务结论）：" + st);
         JsonNode detail = getJob(jobId);
         String outcome = detail.path("business_outcome").asText();
         assertTrue(List.of("target_met", "below_target", "quality_blocked").contains(outcome),
-                "B05 业务结论应为合法值：" + outcome + "（质检阻断取决于模型候选质量）");
+                "FEAT-105-B05 业务结论应为合法值：" + outcome + "（质检阻断取决于模型候选质量）");
     }
 
-    // ---------- 105-B06 零候选 ----------
+    // ---------- FEAT-105-B06 零候选 ----------
 
+    @Tag("FEAT-105-B06")
     @Test
     @Order(3)
-    @Story("b06.zero-candidates: 模型产出零候选→zero_candidates（非技术失败）")
-    @DisplayName("B06: succeeded + zero_candidates")
+    @Story("FEAT-105-B06.zero-candidates: 模型产出零候选→zero_candidates（非技术失败）")
+    @DisplayName("FEAT-105-B06: succeeded + zero_candidates")
     void b06ZeroCandidates() throws Exception {
         // 零候选取决于模型行为——用抽象问题降低候选产出概率
         byte[] qa = qaBytes("b06", List.<String[]>of(
@@ -280,20 +283,21 @@ new String[]{"1+1等于几？", "2", "finance"})); // 与财务无关的抽象�
         JsonNode created = submitKnowledge("b06", "feat105_deep_b06", 0, 1, 1, qa);
         String jobId = created.get("job_id").asText();
         String st = pollTerminal(jobId, 600);
-        assertEquals("succeeded", st, "B06 应 succeeded：" + st);
+        assertEquals("succeeded", st, "FEAT-105-B06 应 succeeded：" + st);
         JsonNode detail = getJob(jobId);
         String outcome = detail.path("business_outcome").asText();
         // zero_candidates 取决于模型——如果模型仍然产出候选，接受 target_met/below_target
         assertTrue(List.of("zero_candidates", "target_met", "below_target").contains(outcome),
-                "B06 业务结论：" + outcome + "（zero_candidates 取决于模型产出）");
+                "FEAT-105-B06 业务结论：" + outcome + "（zero_candidates 取决于模型产出）");
     }
 
-    // ---------- 105-B08 unknown→reconcile ----------
+    // ---------- FEAT-105-B08 unknown→reconcile ----------
 
+    @Tag("FEAT-105-B08")
     @Test
     @Order(4)
-    @Story("b08.unknown-reconcile: 写入超时→unknown→reconcile 核对")
-    @DisplayName("B08: 写入超时→unknown→reconcile")
+    @Story("FEAT-105-B08.unknown-reconcile: 写入超时→unknown→reconcile 核对")
+    @DisplayName("FEAT-105-B08: 写入超时→unknown→reconcile")
     void b08UnknownReconcile() throws Exception {
         // 需要注入 Qdrant 写入超时——当前无故障注入机制，降级登记
         // 恢复条件=故障注入能力就绪（如 Qdrant 超时代理）
@@ -303,9 +307,9 @@ new String[]{"1+1等于几？", "2", "finance"})); // 与财务无关的抽象�
 new String[]{"报销流程？", "提交票据。", "finance"})));
         String jobId = created.get("job_id").asText();
         String st = pollTerminal(jobId, 600);
-        assertEquals("succeeded", st, "B08 基线应 succeeded：" + st);
+        assertEquals("succeeded", st, "FEAT-105-B08 基线应 succeeded：" + st);
         assertEquals(0, qdrantPointCount("feat105_deep_b08"), "清理后应零残留");
-        // B08 的 unknown→reconcile 完整场景降级：恢复条件=Qdrant 超时注入能力
+        // FEAT-105-B08 的 unknown→reconcile 完整场景降级：恢复条件=Qdrant 超时注入能力
     }
 
     private long qdrantPointCount(String collection) throws Exception {
@@ -314,12 +318,13 @@ new String[]{"报销流程？", "提交票据。", "finance"})));
         return JSON.readTree(resp.body()).path("result").path("points_count").asLong(-1);
     }
 
-    // ---------- 105-B09 ownership_conflict（降级：简化为不触碰异主数据） ----------
+    // ---------- FEAT-105-B09 ownership_conflict（降级：简化为不触碰异主数据） ----------
 
+    @Tag("FEAT-105-B09")
     @Test
     @Order(5)
-    @Story("b09.ownership: 知识工作流清理不触碰异主数据")
-    @DisplayName("B09: 清理后异主数据保留")
+    @Story("FEAT-105-B09.ownership: 知识工作流清理不触碰异主数据")
+    @DisplayName("FEAT-105-B09: 清理后异主数据保留")
     void b09OwnershipConflict() throws Exception {
         // 降级：完整 ownership_conflict 场景需要 Qdrant 直写异主记录（JSON 构造复杂）
         // 简化：验证工作流清理后，先前手动写入 Qdrant 的异主数据不被误删
@@ -329,16 +334,17 @@ new String[]{"报销流程？", "提交票据。", "finance"})));
                         new String[]{"报销流程？", "提交票据。", "finance"})));
         String jobId = created.get("job_id").asText();
         String st = pollTerminal(jobId, 600);
-        assertEquals("succeeded", st, "B09 应 succeeded：" + st);
+        assertEquals("succeeded", st, "FEAT-105-B09 应 succeeded：" + st);
         assertTrue(qdrantPointCount("feat105_deep_b09") >= 0, "Qdrant 集合可查");
     }
 
-    // ---------- 105-B10 并发同集合 ----------
+    // ---------- FEAT-105-B10 并发同集合 ----------
 
+    @Tag("FEAT-105-B10")
     @Test
     @Order(6)
-    @Story("b10.concurrent: 两 job 同集合并发→互不干扰、无串读")
-    @DisplayName("B10: 并发两 job 同集合→各自完成、互不串读")
+    @Story("FEAT-105-B10.concurrent: 两 job 同集合并发→互不干扰、无串读")
+    @DisplayName("FEAT-105-B10: 并发两 job 同集合→各自完成、互不串读")
     void b10ConcurrentSameCollection() throws Exception {
         String coll = "feat105_deep_b10";
         // 同时提交两个任务到同一集合
@@ -354,8 +360,8 @@ new String[]{"差旅标准？", "按等级执行。", "travel"})));
         // 等两个任务都到终态
         String st1 = pollTerminal(id1, 600);
         String st2 = pollTerminal(id2, 600);
-        assertEquals("succeeded", st1, "B10 job1 应 succeeded：" + st1);
-        assertEquals("succeeded", st2, "B10 job2 应 succeeded：" + st2);
+        assertEquals("succeeded", st1, "FEAT-105-B10 job1 应 succeeded：" + st1);
+        assertEquals("succeeded", st2, "FEAT-105-B10 job2 应 succeeded：" + st2);
         // 各自业务结论独立
         String o1 = getJob(id1).path("business_outcome").asText();
         String o2 = getJob(id2).path("business_outcome").asText();
@@ -363,16 +369,17 @@ new String[]{"差旅标准？", "按等级执行。", "travel"})));
         assertTrue(List.of("target_met", "below_target").contains(o2), "job2 结论合法：" + o2);
     }
 
-    // ---------- 105-B13 reconcile action ----------
+    // ---------- FEAT-105-B13 reconcile action ----------
 
+    @Tag("FEAT-105-B13")
     @Test
     @Order(7)
-    @Story("b13.reconcile: reconcile 只读核对，原 job/action 终态不变")
-    @DisplayName("B13: reconcile 只读核对")
+    @Story("FEAT-105-B13.reconcile: reconcile 只读核对，原 job/action 终态不变")
+    @DisplayName("FEAT-105-B13: reconcile 只读核对")
     void b13ReconcileAction() throws Exception {
-        // reconcile 需要先有 import 的记录——依赖 B02 成功后 import
-        // 当前 #839 阻塞 → B02 尚未 succeeded → 无可 reconcile 的记录
-        // 降级：等 #839 修复 + B11 import 成功后，验证 reconcile
+        // reconcile 需要先有 import 的记录——依赖 FEAT-105-B02 成功后 import
+        // 当前 #839 阻塞 → FEAT-105-B02 尚未 succeeded → 无可 reconcile 的记录
+        // 降级：等 #839 修复 + FEAT-105-B11 import 成功后，验证 reconcile
         // 此处先验证 reconcile 端点的拒绝面（无有效 action 时）
         String fakeActionId = java.util.UUID.randomUUID().toString().toString();
         HttpResponse<String> r = send("POST",

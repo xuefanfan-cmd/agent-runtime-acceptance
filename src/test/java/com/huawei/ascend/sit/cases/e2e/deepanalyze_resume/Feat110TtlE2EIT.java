@@ -22,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-110 待答 TTL（F110-19，独立 SUT 实例——TTL 为全实例配置）。
+ * FEAT-110 待答 TTL（FEAT-110-A19，独立 SUT 实例——TTL 为全实例配置）。
  *
  * <p>判据（被测制品 0.1.3-feat109111 = agent-solution common@6fd13012b）：
  * <ul>
@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>同会话双任务构造（proposal-110 ⑤「同会话其他任务不受牵连」）：B 挂起于 A 龄>TTL 之后，
  *       B 龄 &lt; TTL 时 A 被取消——逐记录判定下 B 存活。若同会话互斥（core 会话占用）则
  *       登记事实并转跨会话等价面。</li>
- *   <li>「还原待答重置 TTL 锚」分栏不独立构造（需 503 回滚+TTL 组合，F110-11 已证回滚
+ *   <li>「还原待答重置 TTL 锚」分栏不独立构造（需 503 回滚+TTL 组合，FEAT-110-A11 已证回滚
  *       还原待答面）——登记说明，不作本类断言。</li>
  * </ul>
  */
@@ -76,9 +76,10 @@ class Feat110TtlE2EIT {
         }
     }
 
+    @Tag("FEAT-110-A19")
     @Test
-    @Story("F110-19: 挂起超龄被 TTL 取消（cancelled 完整收口）、同会话未超龄任务不受牵连")
-    @DisplayName("F110-19: TTL 到期取消与同会话隔离")
+    @Story("FEAT-110-A19: 挂起超龄被 TTL 取消（cancelled 完整收口）、同会话未超龄任务不受牵连")
+    @DisplayName("FEAT-110-A19: TTL 到期取消与同会话隔离")
     void ttlExpiryCancelsOnlyExpiredTask() throws Exception {
         // ---- A 挂起；t0 = A 进入待答的时刻（awaitingSince 起点）----
         DaResumeSupport.SuspendedTask a = DaResumeSupport.startSuspendedTask(http, base, workspaceRoot,
@@ -95,7 +96,7 @@ class Feat110TtlE2EIT {
                 TTL_MS + 130_000);
         long cancelAge = System.currentTimeMillis() - t0;
         DaResumeSupport.dumpFrames(DUMP_DIR, a.sessionId() + "-ttl.txt",
-                "case=F110-19 TTL_MS=" + TTL_MS + " cancelAge=" + cancelAge
+                "case=FEAT-110-A19 TTL_MS=" + TTL_MS + " cancelAge=" + cancelAge
                         + " A=" + stA.body(), List.of());
 
         // ---- A 终态面：cancelled 完整收口 ----
@@ -130,7 +131,7 @@ class Feat110TtlE2EIT {
         Path expected = workspaceRoot.resolve(b.sessionId()).resolve(b.fileName());
         assertThat(Files.readString(expected).split(b.marker(), -1).length - 1)
                 .as("B 文件只写一次").isEqualTo(1);
-        Allure.addAttachment("F110-19 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A19 证据", "text/plain",
                 "A cancelled at age=" + cancelAge + "ms; B 仍待答且随后 202 恢复完成；"
                         + "同会话双任务（若受理互斥将以报错体现，转跨会话等价面登记）");
     }

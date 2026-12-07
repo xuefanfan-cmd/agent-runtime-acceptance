@@ -29,7 +29,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-109 指纹轮换重挂行为面（F109-17，!512 合并版终口径）：
+ * FEAT-109 指纹轮换重挂行为面（FEAT-109-A17，!512 合并版终口径）：
  * <b>黑盒重挂行为面 runnable；指纹值/等价类=白盒 {@code DaRuntimeMcpToolsTest} 组合承接
  * （docs#58 裁决）</b>——本类不断言指纹值本身。
  *
@@ -282,9 +282,10 @@ class Feat109McpRemountE2EIT {
         }
     }
 
+    @Tag("FEAT-109-A17")
     @Test
-    @Story("F109-17: 指纹轮换重挂行为面——authHeaders 轮换→重挂新凭据到达被调方；不变配置继续可用（指纹值/等价类=白盒组合承接）")
-    @DisplayName("F109-17: 凭据轮换重挂与不变复用")
+    @Story("FEAT-109-A17: 指纹轮换重挂行为面——authHeaders 轮换→重挂新凭据到达被调方；不变配置继续可用（指纹值/等价类=白盒组合承接）")
+    @DisplayName("FEAT-109-A17: 凭据轮换重挂与不变复用")
     void remountOnCredentialRotation() throws Exception {
         String session = "sess-f109-17-" + System.nanoTime();
         String alpha = "alpha-" + System.nanoTime();
@@ -318,7 +319,7 @@ class Feat109McpRemountE2EIT {
                 .extracting(McpEchoReceiver.CapturedCall::authorization)
                 .containsOnly("Bearer " + beta);
 
-        Allure.addAttachment("F109-17 重挂行为面结论", "text/plain",
+        Allure.addAttachment("FEAT-109-A17 重挂行为面结论", "text/plain",
                 "T1 alpha→捕获 alpha；T2 轮换 beta→捕获 beta 且零 alpha（重挂生效，"
                         + "错误复用旧挂载会被拦截）；T3 不变配置→仍捕获 beta（同指纹复用面由"
                         + "白盒 DaRuntimeMcpToolsTest 组合承接——docs#58 裁决）");

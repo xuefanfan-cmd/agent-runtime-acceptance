@@ -26,7 +26,7 @@ import java.util.function.Consumer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-111 usage 判定顺序与模型身份标记（F111-11/12，integration，确定性执行体轨道）。
+ * FEAT-111 usage 判定顺序与模型身份标记（FEAT-111-A11、FEAT-111-A12，integration，确定性执行体轨道）。
  *
  * <p><b>判据（L1 出口 11/12＋§3.3 固定判定序 missing→invalid→unknown_price→priced，
  * {@code UsageAdjudicator} 源码口径；DV-111-06：字段级缺失在成员/反思来源压 0——
@@ -120,11 +120,12 @@ class Feat111AdjudicationIT {
         return env.otlp().maxSum(metric, tags);
     }
 
-    /* ==================== F111-12 判定顺序 ==================== */
+    /* ==================== FEAT-111-A12 判定顺序 ==================== */
 
+    @Tag("FEAT-111-A12")
     @Test
-    @Story("F111-12: 缺 usage 必需字段 → usage.missing 计数（blocked：core 归一化使缺席形态不可达）")
-    @DisplayName("F111-12a: missing 格（core 归一化遮蔽，INCONCLUSIVE 留恢复条件）")
+    @Story("FEAT-111-A12: 缺 usage 必需字段 → usage.missing 计数（blocked：core 归一化使缺席形态不可达）")
+    @DisplayName("FEAT-111-A12: missing 格（core 归一化遮蔽，INCONCLUSIVE 留恢复条件）")
     void missingUsageBlockedByCoreNormalization() {
         org.junit.jupiter.api.Assumptions.abort("core 流式解析把缺席 usage 字段归一为 0"
                 + "（OpenAIModelClient.intValue(null)→0 :2772-2778）→ tracker 判定面收不到"
@@ -133,9 +134,10 @@ class Feat111AdjudicationIT {
                 + "DV-111-06 口径：通用判定器逻辑属单元层，不在黑盒范围。");
     }
 
+    @Tag("FEAT-111-A12")
     @Test
-    @Story("F111-12: 负数 input → usage.invalid 计数，token 与成本永不报告")
-    @DisplayName("F111-12b: invalid 负数格")
+    @Story("FEAT-111-A12: 负数 input → usage.invalid 计数，token 与成本永不报告")
+    @DisplayName("FEAT-111-A12: invalid 负数格")
     void negativeInputCountsInvalid() throws Exception {
         try (Env env = startEnv(agent -> DaReflectionCostSupport.priceLine(agent, 0,
                 DaReflectionCostSupport.STUB_PROVIDER, DaReflectionCostSupport.STUB_MODEL,
@@ -148,13 +150,14 @@ class Feat111AdjudicationIT {
                     .as("恰好一笔 invalid").isEqualTo(1D);
             assertThat(env.otlp().hasSeries(DaReflectionCostSupport.M_TOKEN_USAGE, sessionTags(session)))
                     .as("invalid 格无 token 序列").isFalse();
-            Allure.addAttachment("F111-12b 证据", "text/plain", "session=" + session);
+            Allure.addAttachment("FEAT-111-A12 证据", "text/plain", "session=" + session);
         }
     }
 
+    @Tag("FEAT-111-A12")
     @Test
-    @Story("F111-12: cached>input → invalid（blocked·#277：流式路径 cached 恒被丢弃，前提不可达）")
-    @DisplayName("F111-12c: cached>input 格（#277 遮蔽，INCONCLUSIVE 留恢复条件）")
+    @Story("FEAT-111-A12: cached>input → invalid（blocked·#277：流式路径 cached 恒被丢弃，前提不可达）")
+    @DisplayName("FEAT-111-A12: cached>input 格（#277 遮蔽，INCONCLUSIVE 留恢复条件）")
     void cachedOverInputBlockedBy277() {
         org.junit.jupiter.api.Assumptions.abort("core #277 前置未交付：流式路径 parseUsageMetadata"
                 + "(includeCacheTokens=false) 丢弃 prompt_tokens_details，cached 在场前提不可达"
@@ -162,9 +165,10 @@ class Feat111AdjudicationIT {
                 + "cached>input 判定序。");
     }
 
+    @Tag("FEAT-111-A12")
     @Test
-    @Story("F111-12: 字段在场的真实 0 不误报 missing/invalid")
-    @DisplayName("F111-12d: 真实 0 格")
+    @Story("FEAT-111-A12: 字段在场的真实 0 不误报 missing/invalid")
+    @DisplayName("FEAT-111-A12: 真实 0 格")
     void realZeroNotMisreported() throws Exception {
         try (Env env = startEnv(agent -> DaReflectionCostSupport.priceLine(agent, 0,
                 DaReflectionCostSupport.STUB_PROVIDER, DaReflectionCostSupport.STUB_MODEL,
@@ -179,13 +183,14 @@ class Feat111AdjudicationIT {
             assertThat(anyVerdict).as("真实 0 不误报 missing/invalid/unknown_price").isFalse();
             assertThat(env.otlp().hasSeries(DaReflectionCostSupport.M_COST_USD, sessionTags(session)))
                     .as("真实 0 成本无导出增量（零增量不产生空 meter）").isFalse();
-            Allure.addAttachment("F111-12d 证据", "text/plain", "session=" + session);
+            Allure.addAttachment("FEAT-111-A12 证据", "text/plain", "session=" + session);
         }
     }
 
+    @Tag("FEAT-111-A12")
     @Test
-    @Story("F111-12: 无适用价目 → unknown_price 计数＋price_profile=unknown，仍报有效 token")
-    @DisplayName("F111-12e: unknown_price 格")
+    @Story("FEAT-111-A12: 无适用价目 → unknown_price 计数＋price_profile=unknown，仍报有效 token")
+    @DisplayName("FEAT-111-A12: unknown_price 格")
     void unpricedModelCountsUnknownPrice() throws Exception {
         try (Env env = startEnv(agent -> DaReflectionCostSupport.priceLine(agent, 0,
                 DaReflectionCostSupport.STUB_PROVIDER, "other-model",
@@ -203,15 +208,16 @@ class Feat111AdjudicationIT {
                     .as("unknown_price 格仍报有效 token（profile=unknown）").isTrue();
             assertThat(env.otlp().hasSeries(DaReflectionCostSupport.M_COST_USD, sessionTags(session)))
                     .as("无伪造成本").isFalse();
-            Allure.addAttachment("F111-12e 证据", "text/plain", "session=" + session);
+            Allure.addAttachment("FEAT-111-A12 证据", "text/plain", "session=" + session);
         }
     }
 
-    /* ==================== F111-11 模型身份标记（DV-111-07 分栏） ==================== */
+    /* ==================== FEAT-111-A11 模型身份标记（DV-111-07 分栏） ==================== */
 
+    @Tag("FEAT-111-A11")
     @Test
-    @Story("F111-11: 主/反思走 request_fallback，价格按请求快照模型匹配（成员响应模型面待拓扑）")
-    @DisplayName("F111-11: fallback 标记与按请求模型计价")
+    @Story("FEAT-111-A11: 主/反思走 request_fallback，价格按请求快照模型匹配（成员响应模型面待拓扑）")
+    @DisplayName("FEAT-111-A11: fallback 标记与按请求模型计价")
     void fallbackIdentityAndRequestModelPricing() throws Exception {
         try (Env env = startEnv(agent -> DaReflectionCostSupport.priceLine(agent, 0,
                 DaReflectionCostSupport.STUB_PROVIDER, DaReflectionCostSupport.STUB_MODEL,
@@ -235,7 +241,7 @@ class Feat111AdjudicationIT {
             assertThat(cost).as("按请求快照模型匹配价目计价（NO_CACHE_REPORT 构造＝缓存无关算术 0.002；"
                             + "EXACT 全式 0.00185 已由 CostPricingIT 10b 转正格守）")
                     .isCloseTo(0.002D, org.assertj.core.data.Offset.offset(1e-9));
-            Allure.addAttachment("F111-11 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A11 证据", "text/plain",
                     "session=" + session + " cost=" + cost);
         }
     }

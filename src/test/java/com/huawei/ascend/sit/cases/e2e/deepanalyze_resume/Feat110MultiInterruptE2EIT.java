@@ -25,15 +25,15 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-110 多次中断恢复与单飞（F110-08 / F110-07）。
+ * FEAT-110 多次中断恢复与单飞（FEAT-110-A08 / FEAT-110-A07）。
  *
  * <p>判据（被测制品 0.1.3-feat109111 = agent-solution common@6fd13012b）：
  * <ul>
- *   <li>F110-08（L1 出口 7）：actrule 默认 {@code *: ask} ⇒ 两文件任务产生两轮 ask——
+ *   <li>FEAT-110-A08（L1 出口 7）：actrule 默认 {@code *: ask} ⇒ 两文件任务产生两轮 ask——
  *       第一轮 ask 挂起 → resume → 第二轮 ask 挂起（无中间 done）→ resume → 完成。
  *       每轮唯一待确认项允许省略 toolCallId（resolveResumeTarget：openAsks 单元素取之）；
  *       跨轮 resumeState 经 awaiting_answer 往返。</li>
- *   <li>F110-07（L1 出口 6 / §5.1.6 单飞）：挂起任务两个**不同键**并发 /resume——
+ *   <li>FEAT-110-A07（L1 出口 6 / §5.1.6 单飞）：挂起任务两个**不同键**并发 /resume——
  *       恰一个 202（受理者），另一个 409（先到者已认领 → ENGINE_RESUME_IN_FLIGHT；
  *       若先到者已终态 → ENGINE_TASK_NOT_RESUMABLE；两 code 均为诚实 409 面，
  *       断言「恰一个 202 + 另一个 409 + 任务无第二次执行」不依赖两请求的到达次序）。</li>
@@ -74,11 +74,12 @@ class Feat110MultiInterruptE2EIT {
         }
     }
 
-    /* ==================== F110-08 ==================== */
+    /* ==================== FEAT-110-A08 ==================== */
 
+    @Tag("FEAT-110-A08")
     @Test
-    @Story("F110-08: 恢复后再中断仍可恢复——两轮 ask 各自消费、无中间 done、两文件都落地")
-    @DisplayName("F110-08: 多轮中断-恢复链")
+    @Story("FEAT-110-A08: 恢复后再中断仍可恢复——两轮 ask 各自消费、无中间 done、两文件都落地")
+    @DisplayName("FEAT-110-A08: 多轮中断-恢复链")
     void resumeTwiceAcrossTwoAsks() throws Exception {
         // 两文件 prompt：actrule 默认 *: ask ⇒ 每个 write_file 各一次 ask_user 挂起
         String session = "sess-f110-multi-" + System.nanoTime();
@@ -124,7 +125,7 @@ class Feat110MultiInterruptE2EIT {
         reader.join(150_000);
         List<SseFrame> all = List.copyOf(frames);
         DaResumeSupport.dumpFrames(DUMP_DIR, session + "-multi.txt",
-                "case=F110-08 resume1=" + r1.statusCode() + " resume2=" + r2.statusCode()
+                "case=FEAT-110-A08 resume1=" + r1.statusCode() + " resume2=" + r2.statusCode()
                         + " task1=" + taskId + " task2=" + taskId2, all);
 
         // ---- 主断言：无中间 done（同一逻辑任务跨两轮恢复恰一个 done）----
@@ -142,15 +143,16 @@ class Feat110MultiInterruptE2EIT {
         long asks = all.stream().filter(f -> f.data() != null
                 && f.data().contains("\"kind\":\"permission_confirm\"")).count();
         assertThat(asks).as("两轮 ask_user").isEqualTo(2);
-        Allure.addAttachment("F110-08 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A08 证据", "text/plain",
                 "task1=" + taskId + " task2=" + taskId2 + " 帧数=" + all.size());
     }
 
-    /* ==================== F110-07 ==================== */
+    /* ==================== FEAT-110-A07 ==================== */
 
+    @Tag("FEAT-110-A07")
     @Test
-    @Story("F110-07: 两个不同键并发 /resume——恰一个 202，另一个 409 诚实面，无第二次执行")
-    @DisplayName("F110-07: 并发单飞")
+    @Story("FEAT-110-A07: 两个不同键并发 /resume——恰一个 202，另一个 409 诚实面，无第二次执行")
+    @DisplayName("FEAT-110-A07: 并发单飞")
     void concurrentDistinctKeysSingleFlight() throws Exception {
         DaResumeSupport.SuspendedTask task = DaResumeSupport.startSuspendedTask(http, base,
                 workspaceRoot, "single", "SINGLE-MARKER-" + System.nanoTime(),
@@ -176,7 +178,7 @@ class Feat110MultiInterruptE2EIT {
         int accepted = (respA.statusCode() == 202 ? 1 : 0) + (respB.statusCode() == 202 ? 1 : 0);
         HttpResponse<String> rejected = respA.statusCode() == 202 ? respB : respA;
         DaResumeSupport.dumpFrames(DUMP_DIR, task.sessionId() + "-single.txt",
-                "case=F110-07 A=" + respA.statusCode() + " " + respA.body()
+                "case=FEAT-110-A07 A=" + respA.statusCode() + " " + respA.body()
                         + " B=" + respB.statusCode() + " " + respB.body(), task.awaitReader(150_000));
 
         assertThat(accepted).as("并发双键恰一个 202（单飞）").isEqualTo(1);
@@ -224,10 +226,11 @@ class Feat110MultiInterruptE2EIT {
         return null;
     }
 
-    /* ==================== F110-08 M1 负向格 ==================== */
+    /* ==================== FEAT-110-A08 M1 负向格 ==================== */
 
+    @Tag("FEAT-110-A08")
     @Test
-    @Story("F110-08: parallel 多项待确认省略 toolCallId → 409 TARGET_REQUIRED（不误答最近一项）")
+    @Story("FEAT-110-A08: parallel 多项待确认省略 toolCallId → 409 TARGET_REQUIRED（不误答最近一项）")
     @DisplayName("F110-08m1: 多项确认省略目标拒绝")
     void multiConfirmOmitTarget409() throws Exception {
         // 判据（76bcad137 DaTaskRecord.admitAnswer:370-372）：多项待确认（openAsks>1）且

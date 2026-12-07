@@ -24,7 +24,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-110 steering 注入（F110-03）。
+ * FEAT-110 steering 注入（FEAT-110-A03）。
  *
  * <p>判据（被测制品 0.1.3-feat109111 = agent-solution common@6fd13012b）：
  * <ul>
@@ -37,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *       记 INCONCLUSIVE，不计产品缺陷（铁律：模型旁路不算产品缺陷证据）。</li>
  *   <li>Oracle 注记：FIFO **顺序**断言黑盒不可靠（注入消费顺序无外部观察面）——
  *       本类主断言=两条注入均被消费（不丢失）+ queueLength 递增受理面；顺序部分标 partial
- *       （F110-03 设计 Oracle 双栏既有注记）。</li>
+ *       （FEAT-110-A03 设计 Oracle 双栏既有注记）。</li>
  * </ul>
  */
 @Tag("e2e")
@@ -74,9 +74,10 @@ class Feat110SteeringE2EIT {
         }
     }
 
+    @Tag("FEAT-110-A03")
     @Test
-    @Story("F110-03: 挂起期两条 inject 受理并递增 queueLength，恢复后两条均被消费（FIFO 顺序 partial）")
-    @DisplayName("F110-03: steering 注入与恢复消费")
+    @Story("FEAT-110-A03: 挂起期两条 inject 受理并递增 queueLength，恢复后两条均被消费（FIFO 顺序 partial）")
+    @DisplayName("FEAT-110-A03: steering 注入与恢复消费")
     void steeringInjectedMessagesConsumedAfterResume() throws Exception {
         DaResumeSupport.SuspendedTask task = DaResumeSupport.startSuspendedTask(http, base,
                 workspaceRoot, "steer", "STEER-MARKER-" + System.nanoTime(),
@@ -141,7 +142,7 @@ class Feat110SteeringE2EIT {
         // ---- 续跑至终态 ----
         List<SseFrame> frames = task.awaitReader(60_000);
         DaResumeSupport.dumpFrames(DUMP_DIR, task.sessionId() + "-steer.txt",
-                "case=F110-03 in1=" + in1.body() + " in2=" + in2.body()
+                "case=FEAT-110-A03 in1=" + in1.body() + " in2=" + in2.body()
                         + " resume=" + resp.statusCode()
                         + " chainDirected=" + directed.size(),
                 frames);
@@ -159,7 +160,7 @@ class Feat110SteeringE2EIT {
         String bothContent = consumed ? Files.readString(bothPath) : "";
         if (!consumed || !bothContent.contains(steerA) || !bothContent.contains(steerB)) {
             // 模型旁路（未执行注入指令）——queueLength 受理面已证注入进桶，消费面依赖模型配合
-            Allure.addAttachment("F110-03 旁路登记", "text/plain",
+            Allure.addAttachment("FEAT-110-A03 旁路登记", "text/plain",
                     "合并文件未按注入落地（exists=" + consumed + "）——模型旁路（INCONCLUSIVE，"
                             + "不判产品）；受理面 queueLength 1/2 已证注入不丢失受理。");
             org.junit.jupiter.api.Assumptions.assumeTrue(false,
@@ -168,21 +169,21 @@ class Feat110SteeringE2EIT {
         assertThat(bothContent.indexOf(steerA))
                 .as("注入一先于注入二落盘（FIFO 消费顺序——文件行序承载）")
                 .isLessThan(bothContent.indexOf(steerB));
-        Allure.addAttachment("F110-03 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A03 证据", "text/plain",
                 "injected ok×2 queueLength=1→2; 合并文件含 STEER-A/STEER-B 且 A 先于 B"
                         + "; chainDirected=" + directed.size() + " 波确认全部定向受理");
     }
 
     @Test
-    @Story("F110-04: 终态竞态窗口执行期验证（设计预留）——长输出流式窗口内竞态 inject，受理先于终态必被消费")
-    @DisplayName("F110-04: 终态竞态窗口执行期验证")
+    @Story("终态竞态窗口补充探针: 流式窗口补充观察")
+    @DisplayName("终态竞态窗口补充探针: 流式窗口补充观察")
     void terminalRaceWindowExecutionPhaseVerification() throws Exception {
         // 口径注记（!513 合并版，docs#57 裁决）：本黑盒用例 EXCLUDED——黑盒瞬态无法确定性
         // 构造，权威验证层=产品仓组件测试 DaResumeFeatureTest
         // .v3b_lateInjectBeforeTerminal_terminalHeld_followUpRuns（最终 answer 后/onComplete 前
         // 确定注入，验证续跑消费、单一 done 与终态后拒绝）；本方法保留为取证面（竞态未捕获时
         // INCONCLUSIVE 旁路如实记账，不冒充覆盖）。
-        // 设计初稿 F110-04 预留：「长收尾工具/大事件流放大窗口（受控手段待执行期验证，
+        // 原流式探针设计：「长收尾工具/大事件流放大窗口（受控手段待执行期验证，
         // 若不可控标 partial）」——本方法履行验证义务（run-09 时序教训：长输出指令若在
         // resume 后注入，模型可能在轮询间隙已收尾→inject 404 NOT_RUNNING）。
         // 重构：长输出要求进首轮 input（续跑段必然长流式）→ 竞态 inject 只在流式期发。
@@ -256,7 +257,7 @@ class Feat110SteeringE2EIT {
         reader.join(150_000);
         List<SseFrame> all = List.copyOf(frames);
         DaResumeSupport.dumpFrames(DUMP_DIR, session + "-race.txt",
-                "case=F110-04 resume=" + resp.statusCode() + " race=" + raceResp
+                "case=terminal-race-probe resume=" + resp.statusCode() + " race=" + raceResp
                         + " injectedDuringStream=" + injectedDuringStream, all);
 
         // ---- 安全行为不变量（无论竞速结果）----
@@ -271,11 +272,11 @@ class Feat110SteeringE2EIT {
         if (injectedDuringStream) {
             assertThat(DaResumeSupport.countEvent(all, "start")).as("竞态注入不产生第二执行分支")
                     .isEqualTo(1);
-            Allure.addAttachment("F110-04 变体B PASS", "text/plain",
+            Allure.addAttachment("终态竞态补充观察：流式期间注入被受理", "text/plain",
                     "流式窗口内 inject 200（受理先于终态）→ done 延迟出现、任务完整收口——"
-                            + "暂扣语义实质成立；raceResp=" + raceResp);
+                            + "仅作流式窗口观察；raceResp=" + raceResp);
         } else {
-            Allure.addAttachment("F110-04 变体B INCONCLUSIVE", "text/plain",
+            Allure.addAttachment("终态竞态补充观察：未捕获窗口", "text/plain",
                     "竞态 inject 未在流式窗口捕获（raceResp=" + raceResp + "）——窗口与模型响应速度"
                             + "竞速，非确定性构造；主链 3b 按设计预期落 partial（执行期验证已履行）");
             org.junit.jupiter.api.Assumptions.assumeTrue(false,

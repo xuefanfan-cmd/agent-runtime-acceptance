@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * FEAT-109 hooks L1 三键绑定黑盒（F109-25 三值校验格＋F109-26 双键冲突格；#824 裁决落地的
+ * FEAT-109 hooks L1 三键绑定黑盒（FEAT-109-A25 三值校验格＋FEAT-109-A26 双键冲突格；#824 裁决落地的
  * 验收格，!1308/!1317 已合入）。制品 0.1.3-feat109111-r7 = agent-solution common@f21d1eafb
  * （含 !1308 三键绑定＋白名单新旧别名窗口＋!1317 冲突测试锁）。
  *
@@ -36,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *       （DaHooksProperties @ConfigurationProperties prefix="deepanalyze.hooks"）。</li>
  *   <li>非法值绑定期 {@code IllegalStateException} 含完整键名（timeout 非正数／
  *       max-response-bytes 非正数／白名单条目空白、通配符、带协议或路径）→ SUT 启动失败
- *       优于静默降级（F110-29 同款断言形态）。</li>
+ *       优于静默降级（FEAT-110-A29 同款断言形态）。</li>
  *   <li>双键冲突：新 {@code http-allowed-hosts} 与旧别名 {@code deepanalyze.compat.hooks.
  *       http-host-whitelist} 同时显式 → 启动失败且消息**同时含两键名**
  *       （DaHooksWiringTest.conflictingKeys_failStartupNamingBothKeys 的黑盒面）；
@@ -70,9 +70,10 @@ class Feat109HookL1KeysE2EIT {
         }).start();
     }
 
+    @Tag("FEAT-109-A25")
     @Test
-    @Story("F109-25: 三值校验格——hooks 三键非法值绑定期 fail-fast，SUT 启动失败且错误含键名")
-    @DisplayName("F109-25: 三值校验格（非法值启动失败矩阵）")
+    @Story("FEAT-109-A25: 三值校验格——hooks 三键非法值绑定期 fail-fast，SUT 启动失败且错误含键名")
+    @DisplayName("FEAT-109-A25: 三值校验格（非法值启动失败矩阵）")
     void threeKeyInvalidValuesFailStartup() throws Exception {
         Map<String, String> invalidCases = new LinkedHashMap<>();
         invalidCases.put("deepanalyze.hooks.timeout", "0");
@@ -105,13 +106,14 @@ class Feat109HookL1KeysE2EIT {
                 .contains("deepanalyze.hooks.max-response-bytes").contains("must be positive");
         assertThat(log).as("白名单通配符错误含键名与拒绝语义")
                 .contains("deepanalyze.hooks.http-allowed-hosts");
-        Allure.addAttachment("F109-25 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A25 证据", "text/plain",
                 "三键非法值 → 启动失败 ×3；SUT 日志逐键含键名（timeout=0/max-response-bytes=0/通配符）");
     }
 
+    @Tag("FEAT-109-A25")
     @Test
-    @Story("F109-25: 接线面——deepanalyze.hooks.timeout=1s 使阻塞 hook 在 ~1s 超时（新键到达执行器）")
-    @DisplayName("F109-25: timeout 新键接线行为面")
+    @Story("FEAT-109-A25: 接线面——deepanalyze.hooks.timeout=1s 使阻塞 hook 在 ~1s 超时（新键到达执行器）")
+    @DisplayName("FEAT-109-A25: timeout 新键接线行为面")
     void newTimeoutKeyReachesExecutor() throws Exception {
         DaReflectionCostSupport.ModelStubServer stub = new DaReflectionCostSupport.ModelStubServer();
         Path ws = Files.createTempDirectory("probe-f10925-ws");
@@ -171,14 +173,15 @@ class Feat109HookL1KeysE2EIT {
                     .as("slow-hook hook_result 在场（hooks 链路触发）").isTrue();
             assertThat(all.toString().contains("timeout"))
                     .as("hook 超时失败证据（1s 预算生效，非缺省 10s）").isTrue();
-            Allure.addAttachment("F109-25 接线证据", "text/plain",
+            Allure.addAttachment("FEAT-109-A25 接线证据", "text/plain",
                     "timeout=1s + sleep 5 阻塞 hook → 超时失败；dump 帧含 slow-hook/timeout");
         }
     }
 
+    @Tag("FEAT-109-A26")
     @Test
-    @Story("F109-26: 双键冲突格——新旧白名单同时显式 → 启动失败且消息同时含两键名")
-    @DisplayName("F109-26: 双键冲突（异值同配）")
+    @Story("FEAT-109-A26: 双键冲突格——新旧白名单同时显式 → 启动失败且消息同时含两键名")
+    @DisplayName("FEAT-109-A26: 双键冲突（异值同配）")
     void dualKeyConflictFailsStartupNamingBoth() throws Exception {
         Map<String, String> props = new LinkedHashMap<>();
         props.put(NEW_HOSTS, "new.example.com");
@@ -190,13 +193,14 @@ class Feat109HookL1KeysE2EIT {
         String log = Files.readString(SUT_LOG);
         assertThat(log).as("冲突消息含新键名").contains(NEW_HOSTS_KEY);
         assertThat(log).as("冲突消息含旧键名").contains(LEGACY_HOSTS_KEY);
-        Allure.addAttachment("F109-26 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A26 证据", "text/plain",
                 "new=legacy 异值同配 → 启动失败；日志同时含两键名");
     }
 
+    @Tag("FEAT-109-A26")
     @Test
-    @Story("F109-26: 双键冲突格——host:port 与 host 同域异形态亦判冲突（!1317 测试锁黑盒面）")
-    @DisplayName("F109-26: 双键冲突（host:port vs host 同 host）")
+    @Story("FEAT-109-A26: 双键冲突格——host:port 与 host 同域异形态亦判冲突（!1317 测试锁黑盒面）")
+    @DisplayName("FEAT-109-A26: 双键冲突（host:port vs host 同 host）")
     void hostPortVersusHostOnlyConflict() throws Exception {
         Map<String, String> props = new LinkedHashMap<>();
         props.put(NEW_HOSTS, "api.example.com:8443");
@@ -207,7 +211,7 @@ class Feat109HookL1KeysE2EIT {
                 .hasMessageContaining("process exited before becoming ready");
         String log = Files.readString(SUT_LOG);
         assertThat(log).as("冲突消息含两键名").contains(NEW_HOSTS_KEY).contains(LEGACY_HOSTS_KEY);
-        Allure.addAttachment("F109-26 host:port 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A26 host:port 证据", "text/plain",
                 "api.example.com:8443 vs api.example.com → 冲突启动失败（!1317 锁的黑盒面）");
     }
 }

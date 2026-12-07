@@ -45,10 +45,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 形态先例=agent_memory 线 Blackbox 直连）。本类只打 HTTP wire 契约，不 Mock LLM：
  * 受理路径不触发模型调用（校验+持久化→queued），冒烟安全。</p>
  *
- * <p>覆盖场景（细档 ID）：105-P01 能力发现三类回显；105-P02 依赖缺失标识不可用（经 prompt
- * 配置关闭的真实回显承载）；105-P03 skill 受理成功；105-P04 knowledge 受理成功；
- * 105-P05 类型路由与未知入口拒绝；105-P08 幂等同键重放/异内容冲突；105-P09a 并发同键重放不重复。
- * 终态依赖场景（P15/P09b/P16/P17/K08/B01/B14/N02）属 contract 批第二片。</p>
+ * <p>覆盖场景（细档 ID）：FEAT-105-P01 能力发现三类回显；FEAT-105-P02 依赖缺失标识不可用（经 prompt
+ * 配置关闭的真实回显承载）；FEAT-105-P03 skill 受理成功；FEAT-105-P04 knowledge 受理成功；
+ * FEAT-105-P05 类型路由与未知入口拒绝；FEAT-105-P08 幂等同键重放/异内容冲突；105-P09a 并发同键重放不重复。
+ * 终态依赖场景（FEAT-105-P15/FEAT-105-P09/FEAT-105-P16/FEAT-105-P17/FEAT-105-K08/FEAT-105-B01/FEAT-105-B14/FEAT-105-N02）属 contract 批第二片。</p>
  *
  * <p>Oracle：FEAT-105@docs main:961a6a45 §3/§5.1.1；L2-skill §2.2；L2-knowledge §2.2/§2.6；
  * Prompt L2 §2.2（公共错误体）；docs#55 裁决记录（2026-11-18）。</p>
@@ -78,7 +78,7 @@ class Feat105AgentopsContractTest {
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
-    /** P03 创建的 skill job（P08 重放与冲突用例复用其幂等键与内容）。 */
+    /** FEAT-105-P03 创建的 skill job（FEAT-105-P08 重放与冲突用例复用其幂等键与内容）。 */
     private String skillJobId;
     private String skillKey;
     private byte[] skillZipBytes;
@@ -225,12 +225,14 @@ class Feat105AgentopsContractTest {
                 + "\"judge_model\":{\"profile_ref\":\"default\",\"parameters\":{}}}}";
     }
 
-    // ---------- 105-P01 能力发现：三类回显 ----------
+    // ---------- FEAT-105-P01 能力发现：三类回显 ----------
 
+    @Tag("FEAT-105-P01")
+    @Tag("FEAT-105-P02")
     @Test
     @Order(1)
-    @Story("p01.capability-discovery: 三类能力回显（可用性/输入/阶段/产物/取消宽限期）")
-    @DisplayName("P01: GET /optimizers 返回三类能力，skill/knowledge 可用、prompt 按配置关闭")
+    @Story("FEAT-105-P01.capability-discovery: 三类能力回显（可用性/输入/阶段/产物/取消宽限期）")
+    @DisplayName("FEAT-105-P01: GET /optimizers 返回三类能力，skill/knowledge 可用、prompt 按配置关闭")
     void p01CapabilityDiscovery() throws Exception {
         HttpResponse<String> r = send("GET", "/api/v1/optimizers", null, null, null);
         assertEquals(200, r.statusCode(), "能力发现应 200：" + r.body());
@@ -251,7 +253,7 @@ class Feat105AgentopsContractTest {
         assertEquals(true, skillNode.get("available").asBoolean(), "skill 应可用（部署配置开启）");
         assertTrue(skillNode.has("input_schema") && skillNode.get("input_schema").size() > 0,
                 "skill 应回显输入 schema");
-        // P02 经 prompt 的配置性关闭承载：不可用必须带原因，不得伪装可用
+        // FEAT-105-P02 经 prompt 的配置性关闭承载：不可用必须带原因，不得伪装可用
         assertNotNull(promptNode, "prompt 能力节点缺失");
         assertEquals(false, promptNode.get("available").asBoolean(), "prompt 应按配置标识不可用");
         assertTrue(promptNode.has("unavailable_reasons")
@@ -261,12 +263,13 @@ class Feat105AgentopsContractTest {
                 "能力发现应回显取消宽限期");
     }
 
-    // ---------- 105-P03 skill 受理成功 ----------
+    // ---------- FEAT-105-P03 skill 受理成功 ----------
 
+    @Tag("FEAT-105-P03")
     @Test
     @Order(2)
-    @Story("p03.skill-submit: multipart 受理 → 202 queued")
-    @DisplayName("P03: 合法 skill ZIP+cases+config 受理返回 202 queued")
+    @Story("FEAT-105-P03.skill-submit: multipart 受理 → 202 queued")
+    @DisplayName("FEAT-105-P03: 合法 skill ZIP+cases+config 受理返回 202 queued")
     void p03SkillSubmitAccepted() throws Exception {
         skillKey = "feat105-p03-" + UUID.randomUUID();
         skillZipBytes = buildSkillZip("contract_skill");
@@ -288,14 +291,15 @@ class Feat105AgentopsContractTest {
         assertEquals("skill", JSON.readTree(q.body()).get("optimizer_type").asText());
     }
 
-    // ---------- 105-P08 幂等：同键同内容重放 / 异内容冲突 ----------
+    // ---------- FEAT-105-P08 幂等：同键同内容重放 / 异内容冲突 ----------
 
+    @Tag("FEAT-105-P08")
     @Test
     @Order(3)
-    @Story("p08.idempotency: 同键同内容返回原任务；同键异内容 409")
-    @DisplayName("P08: 同键同字节重放 200 replayed=true；改 cases 字节后 409 IDEMPOTENCY_CONFLICT")
+    @Story("FEAT-105-P08.idempotency: 同键同内容返回原任务；同键异内容 409")
+    @DisplayName("FEAT-105-P08: 同键同字节重放 200 replayed=true；改 cases 字节后 409 IDEMPOTENCY_CONFLICT")
     void p08IdempotencyReplayAndConflict() throws Exception {
-        assertNotNull(skillJobId, "依赖 P03 已受理");
+        assertNotNull(skillJobId, "依赖 FEAT-105-P03 已受理");
         HttpResponse<String> replay = postMultipart("/api/v1/optimizers/skill/jobs", skillKey,
                 "skill_zip", "contract_skill.zip", skillZipBytes,
                 "cases_file", "cases.json", skillCasesBytes, skillConfigJson);
@@ -316,10 +320,11 @@ class Feat105AgentopsContractTest {
 
     // ---------- 105-P09a 并发同键重放 ----------
 
+    @Tag("FEAT-105-P09")
     @Test
     @Order(4)
-    @Story("p09a.concurrent-replay: 并发同键同内容只对应一个受理目标")
-    @DisplayName("P09a: 4 路并发同键同内容 → 全部返回同一 job")
+    @Story("FEAT-105-P09.1.concurrent-replay: 并发同键同内容只对应一个受理目标")
+    @DisplayName("FEAT-105-P09.1: 4 路并发同键同内容 → 全部返回同一 job")
     void p09aConcurrentReplay() throws Exception {
         String key = "feat105-p09a-" + UUID.randomUUID();
         byte[] zip = buildSkillZip("contract_skill");
@@ -350,12 +355,13 @@ class Feat105AgentopsContractTest {
         assertNotNull(jobId);
     }
 
-    // ---------- 105-P04 knowledge 受理成功 ----------
+    // ---------- FEAT-105-P04 knowledge 受理成功 ----------
 
+    @Tag("FEAT-105-P04")
     @Test
     @Order(5)
-    @Story("p04.knowledge-submit: probe 冻结 + multipart 受理 → 202 queued")
-    @DisplayName("P04: 合法 QA+qdrant 目标受理返回 202 queued")
+    @Story("FEAT-105-P04.knowledge-submit: probe 冻结 + multipart 受理 → 202 queued")
+    @DisplayName("FEAT-105-P04: 合法 QA+qdrant 目标受理返回 202 queued")
     void p04KnowledgeSubmitAccepted() throws Exception {
         String key = "feat105-p04-" + UUID.randomUUID();
         ObjectNode root = JSON.createObjectNode();
@@ -379,12 +385,13 @@ class Feat105AgentopsContractTest {
         assertEquals(false, d.get("replayed").asBoolean());
     }
 
-    // ---------- 105-P05 类型路由：未知入口拒绝 ----------
+    // ---------- FEAT-105-P05 类型路由：未知入口拒绝 ----------
 
+    @Tag("FEAT-105-P05")
     @Test
     @Order(6)
-    @Story("p05.type-routing: 未知优化器入口受理前拒绝")
-    @DisplayName("P05: POST /optimizers/foo/jobs → 不受理（404/405），不创建任务")
+    @Story("FEAT-105-P05.type-routing: 未知优化器入口受理前拒绝")
+    @DisplayName("FEAT-105-P05: POST /optimizers/foo/jobs → 不受理（404/405），不创建任务")
     void p05UnknownTypeRejected() throws Exception {
         HttpResponse<String> r = send("POST", "/api/v1/optimizers/foo/jobs", "{}", "application/json", null);
         assertTrue(r.statusCode() == 404 || r.statusCode() == 405,

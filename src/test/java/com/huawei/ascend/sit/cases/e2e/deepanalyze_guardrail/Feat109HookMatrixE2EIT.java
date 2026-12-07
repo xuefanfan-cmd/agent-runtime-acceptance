@@ -27,7 +27,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-109 hooks 输出协议结果矩阵（F109-15，L1 §3.3 × L2 §3.5，DV-109-05 口径）。
+ * FEAT-109 hooks 输出协议结果矩阵（FEAT-109-A15，L1 §3.3 × L2 §3.5，DV-109-05 口径）。
  *
  * <p>判据：
  * <ul>
@@ -152,8 +152,9 @@ class Feat109HookMatrixE2EIT {
                 + "\"config\":{\"command\":\"" + scriptHook(scriptBody) + "\"},\"enabled\":true}";
     }
 
+    @Tag("FEAT-109-A15")
     @Test
-    @DisplayName("F109-15a: PreToolUse 空输出 → 未发表意见 allow")
+    @DisplayName("FEAT-109-A15: PreToolUse 空输出 → 未发表意见 allow")
     void preToolUseEmptyOutputAllows(TestInfo info) throws Exception {
         String hook = preToolUseCmdHook("mtx-a", "#!/bin/sh\nexit 0\n");
         String marker = "a" + System.nanoTime();
@@ -162,8 +163,9 @@ class Feat109HookMatrixE2EIT {
         assertThat(toolExecuted(frames, marker)).as("空输出=无阻断意见，工具执行").isTrue();
     }
 
+    @Tag("FEAT-109-A15")
     @Test
-    @DisplayName("F109-15i(#45-3 裁决): PreToolUse 输出超限（64KiB+1）→ 非法结果 deny")
+    @DisplayName("FEAT-109-A15(#45-3 裁决): PreToolUse 输出超限（64KiB+1）→ 非法结果 deny")
     void preToolUseOverLimitDenies(TestInfo info) throws Exception {
         // #45 裁决：读满上限后探测第 N+1 字节，超限判非法（DV-109-05 partial → MUST，r2 实现）
         String hook = preToolUseCmdHook("mtx-i2",
@@ -172,12 +174,13 @@ class Feat109HookMatrixE2EIT {
         List<SseFrame> frames = runReadFileTask("[" + hook + "]", marker);
         assertModelCalledReadFile(frames);
         assertThat(toolExecuted(frames, marker)).as("输出超限 → 非法结果 deny，工具不执行").isFalse();
-        Allure.addAttachment("F109-15i 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A15 证据", "text/plain",
                 "超限格（65537 字节）→ deny；r2 N+1 探测实现");
     }
 
+    @Tag("FEAT-109-A15")
     @Test
-    @DisplayName("F109-15j: 恰好 64KiB（65536 字节）→ 读取路径正常，协议层正常解释")
+    @DisplayName("FEAT-109-A15: 恰好 64KiB（65536 字节）→ 读取路径正常，协议层正常解释")
     void preToolUseExact64KiBNormal(TestInfo info) throws Exception {
         // DV-109-05 撤销后的正反成对：15i 证超 1 字节有界失败，本格证恰好上限不误伤——
         // 读取路径必须完整接受 65536 字节（r3 判据，评审二核实两条读取路径均有超限探测）。
@@ -190,14 +193,16 @@ class Feat109HookMatrixE2EIT {
         assertModelCalledReadFile(frames);
         assertThat(toolExecuted(frames, marker))
                 .as("恰好 64KiB 的合法 JSON 输出 → 读取不误判超限，协议层 allow，工具执行").isTrue();
-        Allure.addAttachment("F109-15j 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A15 证据", "text/plain",
                 "65536 字节（16 字节 JSON + 65520 空白）→ 正常读取与解释，工具执行；"
                         + "与 15i（65537 → deny）构成正反成对");
     }
 
+    @Tag("FEAT-109-A15")
+    @Tag("FEAT-109-A11")
     @Test
-    @Story("F109-11: PreToolUse deny 工具计数 0、后续 hook 与 PostToolUse 不执行、hook_result denied 字段")
-    @DisplayName("F109-15b: PreToolUse allowed=false → deny 工具不执行")
+    @Story("FEAT-109-A11: PreToolUse deny 工具计数 0、后续 hook 与 PostToolUse 不执行、hook_result denied 字段")
+    @DisplayName("FEAT-109-A15: PreToolUse allowed=false → deny 工具不执行")
     void preToolUseDenyBlocksTool(TestInfo info) throws Exception {
         // run-24 断言强度审计：deny 格同时挂 PostToolUse hook——出口 9 的「后续 hook 与
         // PostToolUse 不执行」反向检验（目标失效「deny 后后置 hook 仍跑」必须被拦住）
@@ -217,8 +222,9 @@ class Feat109HookMatrixE2EIT {
                 .as("出口9 后半：deny 后 PostToolUse hook 不触发").isTrue();
     }
 
+    @Tag("FEAT-109-A15")
     @Test
-    @DisplayName("F109-15c: PreToolUse 非 JSON → 非法结果 deny")
+    @DisplayName("FEAT-109-A15: PreToolUse 非 JSON → 非法结果 deny")
     void preToolUseNonJsonDenies(TestInfo info) throws Exception {
         String hook = preToolUseCmdHook("mtx-c", "#!/bin/sh\nprintf 'not-json-at-all'\nexit 0\n");
         String marker = "c" + System.nanoTime();
@@ -227,8 +233,9 @@ class Feat109HookMatrixE2EIT {
         assertThat(toolExecuted(frames, marker)).as("非 JSON → deny，工具不执行").isFalse();
     }
 
+    @Tag("FEAT-109-A15")
     @Test
-    @DisplayName("F109-15d: PreToolUse JSON 顶层数组 → 非法结果 deny")
+    @DisplayName("FEAT-109-A15: PreToolUse JSON 顶层数组 → 非法结果 deny")
     void preToolUseTopLevelArrayDenies(TestInfo info) throws Exception {
         String hook = preToolUseCmdHook("mtx-d", "#!/bin/sh\nprintf '[1,2,3]'\nexit 0\n");
         String marker = "d" + System.nanoTime();
@@ -237,8 +244,9 @@ class Feat109HookMatrixE2EIT {
         assertThat(toolExecuted(frames, marker)).as("顶层数组 → deny").isFalse();
     }
 
+    @Tag("FEAT-109-A15")
     @Test
-    @DisplayName("F109-15e: PreToolUse modifiedInput → 运行时非法 deny")
+    @DisplayName("FEAT-109-A15: PreToolUse modifiedInput → 运行时非法 deny")
     void preToolUseModifiedInputDenies(TestInfo info) throws Exception {
         String hook = preToolUseCmdHook("mtx-e",
                 "#!/bin/sh\nprintf '{\"allowed\":true,\"modifiedInput\":{\"path\":\"x\"}}'\nexit 0\n");
@@ -248,8 +256,9 @@ class Feat109HookMatrixE2EIT {
         assertThat(toolExecuted(frames, marker)).as("modifiedInput（含 null）→ 运行时非法 deny").isFalse();
     }
 
+    @Tag("FEAT-109-A15")
     @Test
-    @DisplayName("F109-15f: PreToolUse 非零退出 → 执行失败 deny")
+    @DisplayName("FEAT-109-A15: PreToolUse 非零退出 → 执行失败 deny")
     void preToolUseNonZeroExitDenies(TestInfo info) throws Exception {
         String hook = preToolUseCmdHook("mtx-f", "#!/bin/sh\nexit 3\n");
         String marker = "f" + System.nanoTime();
@@ -265,8 +274,9 @@ class Feat109HookMatrixE2EIT {
                 + "\"config\":{\"command\":\"" + scriptHook(scriptBody) + "\"},\"enabled\":true}";
     }
 
+    @Tag("FEAT-109-A15")
     @Test
-    @DisplayName("F109-15g: PostToolUse 非 JSON → failed 记录且业务继续")
+    @DisplayName("FEAT-109-A15: PostToolUse 非 JSON → failed 记录且业务继续")
     void postToolUseNonJsonFailedButToolOk(TestInfo info) throws Exception {
         String hook = postToolUseCmdHook("mtx-g", "#!/bin/sh\nprintf 'garbage'\nexit 0\n");
         String marker = "g" + System.nanoTime();
@@ -279,8 +289,9 @@ class Feat109HookMatrixE2EIT {
                 .as("hook_result status=failed（failed 记录并继续）").isTrue();
     }
 
+    @Tag("FEAT-109-A15")
     @Test
-    @DisplayName("F109-15h: PostToolUse HTTP 非 2xx → failed（受控接收端 500）")
+    @DisplayName("FEAT-109-A15: PostToolUse HTTP 非 2xx → failed（受控接收端 500）")
     void postToolUseHttpNon2xxFailed(TestInfo info) throws Exception {
         hookServer.respondWith(500, "boom");
         String hook = "{\"id\":\"mtx-h\",\"event\":\"PostToolUse\",\"type\":\"http\","
@@ -296,8 +307,9 @@ class Feat109HookMatrixE2EIT {
         hookServer.respondWith(200, "");
     }
 
+    @Tag("FEAT-109-A13")
     @Test
-    @DisplayName("F109-13: HTTP hook 收到真实 toolInput/toolResult（POST body 结构）")
+    @DisplayName("FEAT-109-A13: HTTP hook 收到真实 toolInput/toolResult（POST body 结构）")
     void httpHookReceivesRealToolInput(TestInfo info) throws Exception {
         hookServer.respondWith(200, "");
         String marker = "real-input-" + System.nanoTime();
@@ -312,17 +324,17 @@ class Feat109HookMatrixE2EIT {
         assertThat(body).as("输入含 hookId/event/taskId/sessionId/tenantId/occurredAt 最小字段")
                 .contains("hookId").contains("\"event\"").contains("taskId")
                 .contains("sessionId").contains("tenantId").contains("occurredAt");
-        Allure.addAttachment("F109-13 HTTP 输入", "text/plain", body);
+        Allure.addAttachment("FEAT-109-A13 HTTP 输入", "text/plain", body);
         hookServer.reset();
         hookServer.respondWith(200, "");
     }
 
-    /* ==================== F109-11：ask 后允许恢复 PreToolUse 不重放（2026-11-18 补格轮） ====================
+    /* ==================== FEAT-109-A11：ask 后允许恢复 PreToolUse 不重放（2026-11-18 补格轮） ====================
      * 判据（实现前已读）：L1 出口 9「ask 后允许恢复时同一 PreToolUse 总调用次数仍为 1，
      * 不因续跑重放」＋ L2 §3.2 恢复链「当前权限调用继续；PreToolUse 编号簿命中，不重放」。
      * 构造：write_file（actrule 默认 ask）+ PreToolUse HTTP hook（受控接收端计数）→ ask 挂起
      * → /answer 允许 → 续跑 → 接收端对 PreToolUse 的调用总数恰 1。
-     * deny 面（计数 0/PostToolUse 不执行/hook_result 字段）由 F109-15b（上方，已显式绑定 F109-11）承接。
+     * deny 面（计数 0/PostToolUse 不执行/hook_result 字段）由 FEAT-109-A15（上方，已显式绑定 FEAT-109-A11）承接。
      */
 
     private static List<SseFrame> runWriteFileAskResume(String hooksJson, String fileName,
@@ -389,9 +401,10 @@ class Feat109HookMatrixE2EIT {
         return (a != null && !a.isBlank()) ? a : b;
     }
 
+    @Tag("FEAT-109-A11")
     @Test
-    @Story("F109-11: ask 后允许恢复时同一 PreToolUse 总调用次数仍为 1，不因续跑重放")
-    @DisplayName("F109-11: ask 恢复 PreToolUse 不重放（接收端计数恰 1）")
+    @Story("FEAT-109-A11: ask 后允许恢复时同一 PreToolUse 总调用次数仍为 1，不因续跑重放")
+    @DisplayName("FEAT-109-A11: ask 恢复 PreToolUse 不重放（接收端计数恰 1）")
     void askResumePreToolUseNotReplayed() throws Exception {
         hookServer.respondWith(200, "");
         String fileName = "f109-ar-" + System.nanoTime() + ".md";
@@ -407,7 +420,7 @@ class Feat109HookMatrixE2EIT {
         assertThat(frames.stream().anyMatch(f -> f.data() != null && f.data().contains(marker)))
                 .as("允许后 write_file 执行（marker 落事件流）").isTrue();
         Path dir = Path.of("target", "f109-ar-workspace");
-        Allure.addAttachment("F109-11 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A11 证据", "text/plain",
                 "hookCount=" + hookServer.requestCount() + " frames=" + frames.size());
         hookServer.reset();
         hookServer.respondWith(200, "");

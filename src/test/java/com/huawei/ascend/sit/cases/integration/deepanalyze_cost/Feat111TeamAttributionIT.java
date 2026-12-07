@@ -28,7 +28,7 @@ import org.testcontainers.containers.GenericContainer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-111 全执行体归属·成员分栏（F111-09 主面＋F111-11 成员响应模型格，integration，PG 栈）。
+ * FEAT-111 全执行体归属·成员分栏（FEAT-111-A09 主面＋FEAT-111-A11 成员响应模型格，integration，PG 栈）。
  *
  * <p><b>判据（实现前已读源码固化）：</b></p>
  * <ul>
@@ -191,9 +191,11 @@ class Feat111TeamAttributionIT {
                 && taskId.equals(tags.get(DaReflectionCostSupport.TAG_TASK));
     }
 
+    @Tag("FEAT-111-A09")
+    @Tag("FEAT-111-A11")
     @Test
-    @Story("F111-09/11: 成员用量归原任务＋purpose=subagent；成员序列统一 request_fallback（DV-111-07 撤销，11-16 设计修订）")
-    @DisplayName("F111-09/11: 成员执行体归属与模型身份源")
+    @Story("FEAT-111-A09、FEAT-111-A11: 成员用量归原任务＋purpose=subagent；成员序列统一 request_fallback（DV-111-07 撤销，11-16 设计修订）")
+    @DisplayName("FEAT-111-A09、FEAT-111-A11: 成员执行体归属与模型身份源")
     void memberUsageAttributesToMainTask() throws Exception {
         try (Env env = startEnv()) {
             String teamId = "f111-team-" + System.nanoTime();
@@ -230,7 +232,7 @@ class Feat111TeamAttributionIT {
             double memberCost = env.otlp().maxSum(DaReflectionCostSupport.M_COST_USD,
                     subagentOf(session, taskId));
             assertThat(memberCost).as("成员分栏无成本（unknown_price，L1 计价面 blocked）").isEqualTo(0D);
-            Allure.addAttachment("F111-09/11 证据", "text/plain",
+            Allure.addAttachment("FEAT-111-A09、FEAT-111-A11 证据", "text/plain",
                     "session=" + session + " taskId=" + taskId + " memberCost=" + memberCost
                             + " stubCalls=" + env.stub().mainCalls());
         }
@@ -246,9 +248,10 @@ class Feat111TeamAttributionIT {
      * r3 复核结论：黑盒构造仍不可达，恢复条件＝产品提供可被拒绝的成员工具面
      * （如成员模板含 ask/deny 工具）或确认跨链证据设计意图。
      */
+    @Tag("FEAT-111-A20")
     @Test
-    @Story("F111-20: GUARDRAIL_DENIED 构造核实（构造面缺失，INCONCLUSIVE 留恢复条件）")
-    @DisplayName("F111-20: GUARDRAIL_DENIED 格（blocked·构造面缺失）")
+    @Story("FEAT-111-A20: GUARDRAIL_DENIED 构造核实（构造面缺失，INCONCLUSIVE 留恢复条件）")
+    @DisplayName("FEAT-111-A20: GUARDRAIL_DENIED 格（blocked·构造面缺失）")
     void guardrailDeniedConstructionProbe() {
         org.junit.jupiter.api.Assumptions.abort("GUARDRAIL_DENIED 黑盒构造不可达（r2 run-55～57 四轮探针"
                 + " + r3 复核）：!1176 已修因果收割链（runMember 登记+settle 收割），但成员模板工具族"

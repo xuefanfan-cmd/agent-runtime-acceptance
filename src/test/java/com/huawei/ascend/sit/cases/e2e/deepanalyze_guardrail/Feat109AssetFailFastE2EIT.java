@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * FEAT-109 权限链装配 fail-fast（F109-20，DV-109-01 撤销后转 runnable 执行验证）。
+ * FEAT-109 权限链装配 fail-fast（FEAT-109-A20，DV-109-01 撤销后转 runnable 执行验证）。
  *
  * <p><b>判据（被测制品 0.1.3-feat109111-r3 = common@babb882b9，源码读出）：</b></p>
  * <ul>
@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *       经 {@code DaGuardrailAssembler.translate} 校验——非法级别/空/解析失败抛
  *       {@code DaAssetException}（消息含 source 与 reason）→ Spring 装配失败 → 进程退出。</li>
  *   <li>启动失败形态：SutStack 抛 IllegalStateException("process exited before becoming ready")
- *       （F110-29 先例同款）；SUT 日志含 actrule 错误消息（键名/来源断言面）。</li>
+ *       （FEAT-110-A29 先例同款）；SUT 日志含 actrule 错误消息（键名/来源断言面）。</li>
  *   <li><b>「重复 Rail」面不属黑盒可构造</b>：Rail 注册发生在宿主装配线内部（无外部配置能触发
  *       重复注册），该半格登记为黑盒不可构造，按 !1181 修复的引擎内测试承接（装配断言在
  *       agent-solution 仓内），本类只承接资产腐坏面。</li>
@@ -48,9 +48,10 @@ class Feat109AssetFailFastE2EIT {
     private static final Path SUT_LOG = BASEDIR.resolve(
             "target/sit-logs/deepanalyze-guardrail/stdout.log");
 
+    @Tag("FEAT-109-A20")
     @Test
-    @Story("F109-20: actrule 资产腐坏 → 装配失败 fail-fast，错误含来源与原因")
-    @DisplayName("F109-20: 场景级 actrule 非法级别 → 启动失败")
+    @Story("FEAT-109-A20: actrule 资产腐坏 → 装配失败 fail-fast，错误含来源与原因")
+    @DisplayName("FEAT-109-A20: 场景级 actrule 非法级别 → 启动失败")
     void corruptScenarioActruleFailsStartup() throws Exception {
         Path scenarioDir = BASEDIR.resolve("scenarios/f10920-corrupt/governance");
         Files.createDirectories(scenarioDir);
@@ -77,16 +78,17 @@ class Feat109AssetFailFastE2EIT {
                 .contains("actrule invalid permission level")
                 .contains("scenario:f10920-corrupt")
                 .contains("must-be-allow-ask-or-deny");
-        Allure.addAttachment("F109-20 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A20 证据", "text/plain",
                 "scenarios/f10920-corrupt/governance/actrule.yaml 非法级别 → 启动失败"
                         + "（process exited before becoming ready）+ 新增日志段含 source/reason；"
                         + "corrupt 目录已在 finally 清除");
     }
 
     /** 场景级 actrule 为空文件 → DaAssetException("actrule yaml empty")——腐坏第二形态。 */
+    @Tag("FEAT-109-A20")
     @Test
-    @Story("F109-20: actrule 资产空文件 → 装配失败 fail-fast")
-    @DisplayName("F109-20: 场景级 actrule 空文件 → 启动失败")
+    @Story("FEAT-109-A20: actrule 资产空文件 → 装配失败 fail-fast")
+    @DisplayName("FEAT-109-A20: 场景级 actrule 空文件 → 启动失败")
     void emptyScenarioActruleFailsStartup() throws Exception {
         Path scenarioDir = BASEDIR.resolve("scenarios/f10920-empty/governance");
         Files.createDirectories(scenarioDir);

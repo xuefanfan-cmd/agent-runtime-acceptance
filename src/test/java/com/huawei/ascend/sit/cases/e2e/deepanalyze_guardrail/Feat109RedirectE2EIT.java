@@ -25,7 +25,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-109 白名单重定向格（F109-14 后半，L1 出口 11 / L2 §6.2 重定向逐跳检查）。
+ * FEAT-109 白名单重定向格（FEAT-109-A14 后半，L1 出口 11 / L2 §6.2 重定向逐跳检查）。
  *
  * <p>判据：
  * <ul>
@@ -81,9 +81,10 @@ class Feat109RedirectE2EIT {
         }
     }
 
+    @Tag("FEAT-109-A14")
     @Test
-    @Story("F109-14b: 白名单 URL 重定向到非白名单主机——出网前拒绝，非白名单主机零请求")
-    @DisplayName("F109-14b: 重定向出界拦截")
+    @Story("FEAT-109-A14: 白名单 URL 重定向到非白名单主机——出网前拒绝，非白名单主机零请求")
+    @DisplayName("FEAT-109-A14: 重定向出界拦截")
     void redirectOffWhitelistRejected() throws Exception {
         // A 收到初始请求后 302 → B（非白名单）
         whitelistServer.respondRedirect(offlistServer.baseUrl() + "/hook");
@@ -117,7 +118,7 @@ class Feat109RedirectE2EIT {
         boolean toolRan = frames.stream().anyMatch(f -> f.data() != null
                 && f.data().contains("rd-content"));
         assertThat(toolRan).as("工具未执行（PreToolUse deny 后业务工具不执行）").isFalse();
-        Allure.addAttachment("F109-14b 证据", "text/plain",
+        Allure.addAttachment("FEAT-109-A14 证据", "text/plain",
                 "A请求数=" + whitelistServer.requestCount() + " B请求数=" + offlistServer.requestCount()
                         + " hookDenied=" + hookDenied + " toolRan=" + toolRan);
         whitelistServer.reset();

@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-110 受理后模型失败（F110-12；独立 SUT 实例——DA_MODEL_BASE_URL 指向测试侧透传代理）。
+ * FEAT-110 受理后模型失败（FEAT-110-A12；独立 SUT 实例——DA_MODEL_BASE_URL 指向测试侧透传代理）。
  *
  * <p>构造授权（用户 2026-11-11 明确授权）：透传代理＝信道故障注入装置
  * （RecordedHookServer 同构——测试自建装置控制外部依赖通道）；真实上游真实参与、
@@ -92,9 +92,10 @@ class Feat110ResumeModelFailureE2EIT {
         }
     }
 
+    @Tag("FEAT-110-A12")
     @Test
-    @Story("F110-12: resume 受理后续跑段模型请求断连 → SSE error+done{failed}、同键重放 200、新键 409")
-    @DisplayName("F110-12: 受理后模型失败与重放面")
+    @Story("FEAT-110-A12: resume 受理后续跑段模型请求断连 → SSE error+done{failed}、同键重放 200、新键 409")
+    @DisplayName("FEAT-110-A12: 受理后模型失败与重放面")
     void resumeAfterModelFailure() throws Exception {
         // 任务挂起（代理透传——首轮模型调用真实成功）
         DaResumeSupport.SuspendedTask task = DaResumeSupport.startSuspendedTask(http, base,
@@ -113,7 +114,7 @@ class Feat110ResumeModelFailureE2EIT {
         // 等任务落 failed 终态（SSE error + done{failed} → SUT 关流）
         List<SseFrame> frames = task.awaitReader(180_000);
         DaResumeSupport.dumpFrames(DUMP_DIR, task.sessionId() + "-fail.txt",
-                "case=F110-12 resume=" + resp.statusCode() + " proxyFails=" + proxy.failCount(),
+                "case=FEAT-110-A12 resume=" + resp.statusCode() + " proxyFails=" + proxy.failCount(),
                 frames);
         assertThat(DaResumeSupport.countEvent(frames, DaResumeSupport.EVENT_DONE))
                 .as("唯一业务 done").isEqualTo(1);
@@ -143,7 +144,7 @@ class Feat110ResumeModelFailureE2EIT {
         assertThat(fresh.statusCode()).as("failed 终态新键 409").isEqualTo(409);
         assertThat(DaResumeSupport.jsonString(fresh.body(), "code"))
                 .isEqualTo("ENGINE_TASK_NOT_RESUMABLE");
-        Allure.addAttachment("F110-12 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A12 证据", "text/plain",
                 "受理 202 → 信道断连（代理失败计数=" + proxy.failCount() + "）→ SSE error+done{failed} → "
                         + "status=failed/error 非空 → 同键 200 duplicate → 新键 409");
     }

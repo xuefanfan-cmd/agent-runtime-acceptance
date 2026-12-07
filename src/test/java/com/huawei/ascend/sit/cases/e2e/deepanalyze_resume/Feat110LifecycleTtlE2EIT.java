@@ -22,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-110 终态生命周期 TTL 与缓冲 GC 交叉面（F110-09/13 的 GC 半格；独立 SUT 实例
+ * FEAT-110 终态生命周期 TTL 与缓冲 GC 交叉面（FEAT-110-A09、FEAT-110-A13 的 GC 半格；独立 SUT 实例
  * ——completed-ttl-ms=3000 全实例生效）。
  *
  * <p>判据（被测制品 0.1.3-feat109111-r3 = agent-solution common@babb882b9；r2 基线 76bcad137）：
@@ -76,9 +76,11 @@ class Feat110LifecycleTtlE2EIT {
         }
     }
 
+    @Tag("FEAT-110-A09")
+    @Tag("FEAT-110-A13")
     @Test
-    @Story("F110-09/13: 终态 TTL 内三面正常，过期后 /resume、status、/stream 统一同形 404（r3 基线 D5 契约）")
-    @DisplayName("F110-09/13: 过期三面交叉（TTL 内→过期）")
+    @Story("FEAT-110-A09、FEAT-110-A13: 终态 TTL 内三面正常，过期后 /resume、status、/stream 统一同形 404（r3 基线 D5 契约）")
+    @DisplayName("FEAT-110-A09、FEAT-110-A13: 过期三面交叉（TTL 内→过期）")
     void terminalExpiryAcrossThreeFaces() throws Exception {
         // 任务挂起 → resume → 完成（TTL 从 completedAt 起算）
         DaResumeSupport.SuspendedTask task = DaResumeSupport.startSuspendedTask(http, base,
@@ -147,7 +149,7 @@ class Feat110LifecycleTtlE2EIT {
         }
         assertThat(streamCode).as("过期后 /stream 404（缓冲 GC 后；独立 60s 扫描钟）").isEqualTo(404);
 
-        Allure.addAttachment("F110-09/13 GC 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A09、FEAT-110-A13 GC 证据", "text/plain",
                 "TTL=" + TTL_MS + "ms; TTL内: status 200 lastEventId 非空; 过期后: /resume 404 / "
                         + "status 404（D5 读面即时逐出，r3 契约 a19824733） / /stream 404");
     }

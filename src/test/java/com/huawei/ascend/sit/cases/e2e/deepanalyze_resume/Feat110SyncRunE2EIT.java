@@ -25,7 +25,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-110 同步 /run 任务的恢复（F110-14）。
+ * FEAT-110 同步 /run 任务的恢复（FEAT-110-A14）。
  *
  * <p>判据（被测制品 0.1.3-feat109111 = agent-solution common@6fd13012b，DaCompatController
  * collectSyncResult:1757）：
@@ -33,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>同步 /run 的挂起形态（core run 边界语义的同步面，L2 结构偏差已述）：任务转待答时
  *       collectSyncResult **立即返回** 200 {@code {taskId, status:"awaiting_answer", output,
  *       turnsUsed, usage}}——不阻塞等待；回答/恢复经 /answer、/resume 续跑。</li>
- *   <li>F110-14 主断言：同步发起的任务挂起后经**同一恢复端点** /resume 受理 202，
+ *   <li>FEAT-110-A14 主断言：同步发起的任务挂起后经**同一恢复端点** /resume 受理 202，
  *       事件归原 taskId（status 投影 taskId 一致 + 续跑后 status=completed + 文件落地）。</li>
  * </ul>
  */
@@ -70,9 +70,10 @@ class Feat110SyncRunE2EIT {
         }
     }
 
+    @Tag("FEAT-110-A14")
     @Test
-    @Story("F110-14: 同步 /run 任务待答后经同一 /resume 端点恢复，事件归原 taskId")
-    @DisplayName("F110-14: 同步任务挂起与恢复")
+    @Story("FEAT-110-A14: 同步 /run 任务待答后经同一 /resume 端点恢复，事件归原 taskId")
+    @DisplayName("FEAT-110-A14: 同步任务挂起与恢复")
     void syncRunTaskResumableViaSameEndpoint() throws Exception {
         // ---- 同步发起 write_file 任务（挂起即返回 awaiting_answer）----
         String session = "sess-f110-sync-" + System.nanoTime();
@@ -126,12 +127,12 @@ class Feat110SyncRunE2EIT {
             stream.body().close();
         }
         DaResumeSupport.dumpFrames(DUMP_DIR, session + "-sync.txt",
-                "case=F110-14 runBody=" + runResp.body() + " resume=" + resp.body()
+                "case=FEAT-110-A14 runBody=" + runResp.body() + " resume=" + resp.body()
                         + " finalStatus=" + st2.body(), tail);
         assertThat(DaResumeSupport.countEvent(tail, DaResumeSupport.EVENT_DONE))
                 .as("原任务流上业务 done 恰一次（终态事件归原 taskId；reconnect_done 哨兵不计）")
                 .isEqualTo(1);
-        Allure.addAttachment("F110-14 证据", "text/plain",
+        Allure.addAttachment("FEAT-110-A14 证据", "text/plain",
                 "taskId=" + taskId + " runStatus=awaiting_answer→resume 202→completed; tailFrames="
                         + tail.size());
     }

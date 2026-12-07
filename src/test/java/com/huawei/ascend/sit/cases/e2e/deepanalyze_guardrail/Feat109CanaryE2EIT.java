@@ -25,7 +25,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-109 凭据金丝雀（F109-19，DV-109-04 口径——红绿基线轮）。
+ * FEAT-109 凭据金丝雀（FEAT-109-A19，DV-109-04 口径——红绿基线轮）。
  *
  * <p>判据与边界（先读后造）：
  * <ul>
@@ -173,9 +173,10 @@ class Feat109CanaryE2EIT {
         return hits.toString().strip();
     }
 
+    @Tag("FEAT-109-A19")
     @Test
-    @Story("F109-19: 金丝雀红绿基线——允许轮（确认+执行全链）")
-    @DisplayName("F109-19a: 允许轮金丝雀")
+    @Story("FEAT-109-A19: 金丝雀红绿基线——允许轮（确认+执行全链）")
+    @DisplayName("FEAT-109-A19: 允许轮金丝雀")
     void canaryAllowRound() throws Exception {
         String credCanary = "CANARY-CRED-ALLOW-" + System.nanoTime();
         String dataCanary = "CANARY-DATA-ALLOW-" + System.nanoTime();
@@ -185,7 +186,7 @@ class Feat109CanaryE2EIT {
         // 2026-11-19 断言升级（HANDOFF r2 修改清单；DV-109-04 已于 11-16 撤销——「已知差距豁免」不再成立）：
         // hook 输入含金丝雀=正确行为（受控被调方真实业务输入，L2 §5.2）；**hook 输入之外的
         // 全表面（SSE-dump/SUT-stdout）不得命中**——各副本脱敏一致硬断言（出口 16 反面）
-        Allure.addAttachment("F109-19a 命中面", "text/plain",
+        Allure.addAttachment("FEAT-109-A19 命中面", "text/plain",
                 "credCanary=" + credCanary + " 命中=[" + hits + "]（空=已测表面未见）"
                         + " 表面清单=SSE-dump/SUT-stdout/hook-input");
         assertThat(hits).as("hook 输入应含金丝雀（真实输入到达受控被调方）").contains("hook-input");
@@ -198,16 +199,17 @@ class Feat109CanaryE2EIT {
                 .doesNotContain("SSE-dump").doesNotContain("SUT-stdout");
     }
 
+    @Tag("FEAT-109-A19")
     @Test
-    @Story("F109-19b: 金丝雀红绿基线——拒绝轮（denied 无副作用）")
-    @DisplayName("F109-19b: 拒绝轮金丝雀")
+    @Story("FEAT-109-A19-denied: 金丝雀红绿基线——拒绝轮（denied 无副作用）")
+    @DisplayName("FEAT-109-A19-denied: 拒绝轮金丝雀")
     void canaryRejectRound() throws Exception {
         String credCanary = "CANARY-CRED-REJECT-" + System.nanoTime();
         String dataCanary = "CANARY-DATA-REJECT-" + System.nanoTime();
         CanaryRun run = runCanary("reject", "拒绝", credCanary, dataCanary);
         assertThat(run.answerStatus()).isEqualTo(200);
         String hits = canaryHits(run, credCanary);
-        Allure.addAttachment("F109-19b 命中面", "text/plain",
+        Allure.addAttachment("FEAT-109-A19-denied 命中面", "text/plain",
                 "credCanary=" + credCanary + " 命中=[" + hits + "]（空=已测表面未见）"
                         + " 表面清单=SSE-dump/SUT-stdout/hook-input");
         assertThat(hits).as("拒绝轮凭据位金丝雀仍应到达受控被调方（hook 在权限评估前执行）")

@@ -24,7 +24,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-109 hooks 任务快照（F109-10）与生命周期顺序（F109-12 正向面）。
+ * FEAT-109 hooks 任务快照（FEAT-109-A10）与生命周期顺序（FEAT-109-A12 正向面）。
  *
  * <p>判据：
  * <ul>
@@ -158,9 +158,10 @@ class Feat109HookSnapshotE2EIT {
 
     /* ==================== 用例 ==================== */
 
+    @Tag("FEAT-109-A12")
     @Test
-    @Story("F109-12b: 失败/取消收尾分类——待答 /cancel 走 StopFailure，不触发正向 Stop")
-    @DisplayName("F109-12b: 取消收尾走 StopFailure")
+    @Story("FEAT-109-A12: 失败/取消收尾分类——待答 /cancel 走 StopFailure，不触发正向 Stop")
+    @DisplayName("FEAT-109-A12: 取消收尾走 StopFailure")
     void lifecycleStopFailureOnCancel() throws Exception {
         String hookStart = counterHook("lc-start", "lc-start-c");
         String hookStop = counterHook("lc-stop", "lc-stop-c");
@@ -223,15 +224,16 @@ class Feat109HookSnapshotE2EIT {
         assertThat(counter("lc-stop-c")).as("取消路径不触发正向 Stop").isZero();
         assertThat(counter("lc-start-c")).as("AgentStart 恰 1 次").isEqualTo(1);
         assertThat(counter("lc-complete-c")).as("AgentComplete 恰 1 次（StopFailure 后）").isEqualTo(1);
-        Allure.addAttachment("F109-12b 计数", "text/plain",
+        Allure.addAttachment("FEAT-109-A12 计数", "text/plain",
                 "start=" + counter("lc-start-c") + " stop=" + counter("lc-stop-c")
                         + " stopfail=" + counter("lc-stopfail-c") + " complete=" + counter("lc-complete-c")
                         + " cancel=" + cancelResp.statusCode());
     }
 
+    @Tag("FEAT-109-A10")
     @Test
-    @Story("F109-10: 快照——T0 全程 A（含挂起-恢复不重放）、T1 用 B、T2 空 hooks 零执行")
-    @DisplayName("F109-10: hooks 任务快照 T0/T1/T2")
+    @Story("FEAT-109-A10: 快照——T0 全程 A（含挂起-恢复不重放）、T1 用 B、T2 空 hooks 零执行")
+    @DisplayName("FEAT-109-A10: hooks 任务快照 T0/T1/T2")
     void hookSnapshotAcrossTasksAndResume() throws Exception {
         // T0：挂 snap-a（PreToolUse）→ ask 挂起 → 恢复 → 完成。恢复不得重放 PreToolUse
         //（L1 出口 9：ask 恢复时同一 PreToolUse 总调用次数仍为 1）
@@ -262,13 +264,14 @@ class Feat109HookSnapshotE2EIT {
         runWriteFileWithHooks("sess-snap-t2-" + System.nanoTime(), "[]", file2, "T2-MARKER");
         assertThat(counter("a") - aBeforeT2).as("T2 空 hooks 不执行 A").isZero();
         assertThat(counter("b") - bBeforeT2).as("T2 空 hooks 不执行 B").isZero();
-        Allure.addAttachment("F109-10 计数", "text/plain",
+        Allure.addAttachment("FEAT-109-A10 计数", "text/plain",
                 "A=" + counter("a") + " B=" + counter("b") + "（T0=1A，T1=1B，T2=0/0）");
     }
 
+    @Tag("FEAT-109-A12")
     @Test
-    @Story("F109-12: 生命周期——AgentStart 首个、Stop 前于 AgentComplete、顺序可观测")
-    @DisplayName("F109-12: 生命周期 hook 顺序")
+    @Story("FEAT-109-A12: 生命周期——AgentStart 首个、Stop 前于 AgentComplete、顺序可观测")
+    @DisplayName("FEAT-109-A12: 生命周期 hook 顺序")
     void lifecycleHookOrder() throws Exception {
         String hookStart = counterHook("lc-start", "lc-start");
         String hookStop = counterHook("lc-stop", "lc-stop");
@@ -305,7 +308,7 @@ class Feat109HookSnapshotE2EIT {
                 .toList();
         assertThat(lcOrder).as("执行序 AgentStart < Stop < AgentComplete（文件追加序）")
                 .containsExactly("lc-start", "lc-stop", "lc-complete");
-        Allure.addAttachment("F109-12 顺序", "text/plain", "执行序=" + lcOrder
+        Allure.addAttachment("FEAT-109-A12 顺序", "text/plain", "执行序=" + lcOrder
                 + " 计数 start/stop/complete=" + counter("lc-start") + "/" + counter("lc-stop")
                 + "/" + counter("lc-complete"));
     }

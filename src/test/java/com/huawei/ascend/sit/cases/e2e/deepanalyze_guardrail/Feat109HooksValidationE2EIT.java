@@ -20,7 +20,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FEAT-109 静态校验受理前 400（F109-16，零模型成本——直接构造非法 runtimeConfig.hooks）。
+ * FEAT-109 静态校验受理前 400（FEAT-109-A16，零模型成本——直接构造非法 runtimeConfig.hooks）。
  *
  * <p>判据（L2 §2.1/§7.3，实现事实口径）：
  * <ul>
@@ -77,22 +77,24 @@ class Feat109HooksValidationE2EIT {
         assertThat(resp.body()).as(variant + " → code=ENGINE_VALIDATION")
                 .contains("ENGINE_VALIDATION");
         assertThat(resp.body()).as(variant + " → 不建立任务记录（无 taskId）").doesNotContain("taskId");
-        Allure.addAttachment("F109-16 " + variant, "text/plain",
+        Allure.addAttachment("FEAT-109-A16 " + variant, "text/plain",
                 "HTTP " + resp.statusCode() + " body=" + resp.body());
     }
 
+    @Tag("FEAT-109-A16")
     @Test
-    @Story("F109-16a: enabled callback 受理前 400")
-    @DisplayName("F109-16a: enabled callback 400")
+    @Story("FEAT-109-A16: enabled callback 受理前 400")
+    @DisplayName("FEAT-109-A16: enabled callback 400")
     void enabledCallbackRejectedBeforeStart() throws Exception {
         assertRejected(run("sess-f109v-cb-" + System.nanoTime(),
                 "[{\"id\":\"cb-1\",\"event\":\"SessionStart\",\"type\":\"callback\",\"enabled\":true}]"),
                 "enabled callback");
     }
 
+    @Tag("FEAT-109-A16")
     @Test
-    @Story("F109-16b: 未知事件受理前 400")
-    @DisplayName("F109-16b: 未知事件 400")
+    @Story("FEAT-109-A16: 未知事件受理前 400")
+    @DisplayName("FEAT-109-A16: 未知事件 400")
     void unknownEventRejectedBeforeStart() throws Exception {
         assertRejected(run("sess-f109v-ue-" + System.nanoTime(),
                 "[{\"id\":\"h-1\",\"event\":\"NotARealEvent\",\"type\":\"command\","
@@ -100,9 +102,10 @@ class Feat109HooksValidationE2EIT {
                 "未知事件");
     }
 
+    @Tag("FEAT-109-A16")
     @Test
-    @Story("F109-16c: command 工作目录越界受理前 400")
-    @DisplayName("F109-16c: workdir 越界 400")
+    @Story("FEAT-109-A16: command 工作目录越界受理前 400")
+    @DisplayName("FEAT-109-A16: workdir 越界 400")
     void workdirEscapeRejectedBeforeStart() throws Exception {
         // 词法越界：绝对路径脱离 command-root（L2 §1.3.9：词法校验有、realpath 无）
         assertRejected(run("sess-f109v-wd-" + System.nanoTime(),
@@ -111,9 +114,10 @@ class Feat109HooksValidationE2EIT {
                 "workdir 词法越界");
     }
 
+    @Tag("FEAT-109-A16")
     @Test
-    @Story("F109-16d: 非法 matcher 仅 PreToolUse/PostToolUse 前置拒绝")
-    @DisplayName("F109-16d: PreToolUse 非法 matcher 400")
+    @Story("FEAT-109-A16: 非法 matcher 仅 PreToolUse/PostToolUse 前置拒绝")
+    @DisplayName("FEAT-109-A16: PreToolUse 非法 matcher 400")
     void invalidMatcherOnPreToolUseRejected() throws Exception {
         assertRejected(run("sess-f109v-im-" + System.nanoTime(),
                 "[{\"id\":\"h-1\",\"event\":\"PreToolUse\",\"type\":\"command\","
@@ -121,9 +125,10 @@ class Feat109HooksValidationE2EIT {
                 "PreToolUse 非法 matcher");
     }
 
+    @Tag("FEAT-109-A14")
     @Test
-    @Story("F109-14c(#45-2 裁决): HTTP hook 未配匹配白名单 → 建档/start 前受理 400（执行时拦截保留作纵深）")
-    @DisplayName("F109-14c: 白名单缺失受理前 400")
+    @Story("FEAT-109-A14(#45-2 裁决): HTTP hook 未配匹配白名单 → 建档/start 前受理 400（执行时拦截保留作纵深）")
+    @DisplayName("FEAT-109-A14: 白名单缺失受理前 400")
     void httpHookWithoutWhitelistRejectedBeforeStart() throws Exception {
         // #45 裁决：保留 MUST，非匹配目标在任务建档/start 前返回 400（r2 制品 76bcad137 实现）
         assertRejected(run("sess-f109v-wl-" + System.nanoTime(),
@@ -132,9 +137,10 @@ class Feat109HooksValidationE2EIT {
                 "HTTP hook 白名单缺失（裁决后受理 400）");
     }
 
+    @Tag("FEAT-109-A16")
     @Test
-    @Story("F109-16e: 非 blocking 事件忽略 matcher（畸形形态不前置拒绝，DV-109-06 正向面）")
-    @DisplayName("F109-16e: 生命周期事件忽略 matcher")
+    @Story("FEAT-109-A16: 非 blocking 事件忽略 matcher（畸形形态不前置拒绝，DV-109-06 正向面）")
+    @DisplayName("FEAT-109-A16: 生命周期事件忽略 matcher")
     void lifecycleEventIgnoresMatcher() throws Exception {
         // Stop 事件带畸形 matcher → 不前置 400（受理进入 SSE 流即证明未被拒绝）
         HttpResponse<String> resp = run("sess-f109v-ig-" + System.nanoTime(),
@@ -142,23 +148,25 @@ class Feat109HooksValidationE2EIT {
                         + "\"matcher\":\"[invalid\",\"config\":{\"command\":\"true\"},\"enabled\":true}]");
         assertThat(resp.statusCode()).as("生命周期事件忽略 matcher（不 400，按 SSE 受理）")
                 .isEqualTo(200);
-        Allure.addAttachment("F109-16e", "text/plain",
+        Allure.addAttachment("FEAT-109-A16", "text/plain",
                 "HTTP " + resp.statusCode() + "（畸形 matcher 在 Stop 上被忽略，受理进入事件流）");
     }
 
+    @Tag("FEAT-109-A16")
     @Test
-    @Story("F109-16f: disabled 不支持项可忽略（enabled=false 不校验、任务正常受理）")
-    @DisplayName("F109-16f: disabled 项忽略")
+    @Story("FEAT-109-A16: disabled 不支持项可忽略（enabled=false 不校验、任务正常受理）")
+    @DisplayName("FEAT-109-A16: disabled 项忽略")
     void disabledItemIgnored() throws Exception {
         HttpResponse<String> resp = run("sess-f109v-di-" + System.nanoTime(),
                 "[{\"id\":\"cb-1\",\"event\":\"SessionStart\",\"type\":\"callback\",\"enabled\":false}]");
         assertThat(resp.statusCode()).as("disabled callback 不校验，按 SSE 受理 200").isEqualTo(200);
-        Allure.addAttachment("F109-16f", "text/plain", "HTTP " + resp.statusCode());
+        Allure.addAttachment("FEAT-109-A16", "text/plain", "HTTP " + resp.statusCode());
     }
 
+    @Tag("FEAT-109-A22")
     @Test
-    @Story("F109-22: http hook 畸形 URI（非 http/https scheme）受理前 400——URI 异常隔离（无任务记录残留）")
-    @DisplayName("F109-22: 畸形 URI 400")
+    @Story("FEAT-109-A22: http hook 畸形 URI（非 http/https scheme）受理前 400——URI 异常隔离（无任务记录残留）")
+    @DisplayName("FEAT-109-A22: 畸形 URI 400")
     void malformedUriHookRejectedBeforeStart() throws Exception {
         assertRejected(run("sess-f109v-uri-" + System.nanoTime(),
                 "[{\"id\":\"bad-uri\",\"event\":\"PreToolUse\",\"type\":\"http\","

@@ -182,7 +182,7 @@ depends_on: [FEAT-054, FEAT-109, FEAT-110, FEAT-111, FEAT-001, FEAT-008, FEAT-06
 | E1.1 | HALF_OPEN 无占用，5个合法请求同时发出，获准任务保持在途 | H/T/M/Q → 恰1条受理并有真实执行，probeInFlight=true | SIT / Probe；不依赖 claimId；先完成后受理第二任务不属于并发违规 |
 | E1.2 | 同一并发批次 | H/T → 其余4条503 HALF_OPEN，无新增任务 | SIT / Probe；与 E1.1 逐条结果 |
 | E2 | HALF_OPEN 正常探针完成 | T/Q → CLOSED、计数清零、名额释放 | SIT / Probe |
-| E3 | stub 返回实际注册的 business_failure 工具，arguments 为含 output 字符串的 JSON；真实 rail 生效 | M/T/Q → 专用业务终态、健康关门、清窗 | SIT / `Feat112ProbeTest`；出厂配置下该工具落入默认 ask，故本场景单独部署、以场景 actrule 放行 `business_failure`（testplan 前置）。前置已成立，但流式执行下业务失败终态丢失、任务以 completed 结束（部分承接，见 §8.0000）；空查询结果不等于 business_failure |
+| E3 | stub 返回实际注册的 business_failure 工具，arguments 为含 output 字符串的 JSON；真实 rail 生效 | M/T/Q → 专用业务终态、健康关门、清窗 | SIT / `Feat112ProbeTest`；出厂配置下该工具落入默认 ask，故本场景单独部署、以场景 actrule 放行 `business_failure`（testplan 前置）。任务以 failed 结束、`error` 为业务结论；空查询结果不等于 business_failure |
 | E4 | HALF_OPEN，触发真实结构化上下文超限181012 | T/结构化错误/Q → INPUT_REJECTED 对应健康关门清窗 | SIT / Probe；上游 JSON 写错误名不足以证明映射，须核实 provider/core 路径；激活未证则不报 PASS |
 | E4-formats | CLOSED 空窗口；两种提供方格式各一次：`context_length_exceeded` 码配无长度字样的文案、`invalid_parameter_error` 码配输入长度范围文案 | T/Q → 每次样本+1、异常不变，与提供方格式和文案无关 | SIT / `Feat112WindowAccountingTest`；core 按提供方错误码与文案关键字归 181012，DA 按 core 模板识别 |
 | E13 | CLOSED 空窗口；模型调用 `write_file` 写工作区外路径被 DA 预检拒绝，随后给出最终回答 | M/T/Q → 任务 completed，样本+1、异常不变；拒绝确已发生（工具结果含 denied、目标文件未写） | SIT / `Feat112WindowAccountingTest` |
@@ -350,6 +350,14 @@ M2=<同上> SOURCE_REVISION=<载体构建来源> feat112/tools/run-feat112.sh ru
 PPT本轮不直接重写；将代码/报告证据链接回此表后，再更新D1/D2对应结论。旧长期记忆中的严格7字段白名单、所有依赖缺失、普通工具错误即业务失败等说法不能沿用。
 
 ## 8. 实现与运行登记
+
+### 8.00000 2026-12-07 E3 转绿（openJiuwen/agent-solution#1100 修复 !1606 合入后）
+
+载体 2026-12-07 重建：core `origin/develop@efd29e8c6`（0.1.18）＋ agent-runtime-java `origin/develop@518e273a`（0.1.5）＋ solution `origin/common@4bd8352f7`（revision 0.2.0，含 !1606），sha256 `727c7834…`。测试仓 `60c382e`，testplan 取 docs main `f508189d`。
+
+**E3：PASS。** 半开探针调用 `business_failure` 后，`POST /api/agents/run` 返回 500 `status=failed`，`error` 为模型给出的业务结论原文；门 HALF_OPEN→CLOSED（`reason=probe_recovery trigger=fact`），窗口清空、`probeInFlight=false`。§8.0000 登记的"流式执行下业务失败终态丢失"已消除（流式收尾补写业务终态，翻译器识别该信封），`Feat112Coverage.PARTIAL` 撤销 E3。
+
+同一载体上的回归：本机 `Feat112ProbeTest` 6/6（E1.1/E1.2、C2/D4/D5、E3、E6、E7、E10、K20），以及走终态翻译路径的 `Feat112WindowAccountingTest`（E4、E4-formats、E8、E13、E14、K18、K19、B8）、`Feat112OrderedControlTest`（C5、C6、C8、C9、E12、F5）、`Feat112MemberGuardrailTest`（E16）、`Feat112GuardrailOutcomeTest`（E18）均 PASS；Linux 服务器补跑 E17、E18、E15、F3、F4 与 E3 均 PASS。其余场景最近一次通过记录为 §8.0000（12-01 全量，旧载体）；新载体上的全量结果待下一轮服务器回归登记。
 
 ### 8.0000 截至 2026-12-01（Linux 服务器全量实跑）
 

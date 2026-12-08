@@ -4,7 +4,7 @@ feature_id: FEAT-110
 document_type: test-design
 status: draft
 automation_status: design-only
-testplan_sha256: 219175c8d3d6620048415838e5cfbdc7510e66b170bda9676be31adad2076636
+testplan_sha256: b50cb8e3d7579a3ca1372d5013f299ae07ca2edf693f1a2c527db76674e6e7b9
 feature_source: docs develop/02-features/FEAT-110-task-checkpoint-resume.md @0aa2f57b（2026-11-10 credential/resume 澄清后版本；原钉 d4ab64ad 已过期）
 l2_source: docs develop/03-architecture/L2-Low-Level-Design/deepanalyze/FEAT-110-task-checkpoint-resume.md @66068d0b（sha256 6a7e9ead…）
 requirement_preview: ./FEAT-109-110-111-需求与测试预览.md

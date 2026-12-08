@@ -4,7 +4,7 @@ feature_id: FEAT-110
 document_type: test-design
 status: draft
 automation_status: design-only
-testplan_sha256: e8a25d8e1ff9ce54c837fff97e61fbd2039f6e6677c4407c1af9918e517e7dd1
+testplan_sha256: 219175c8d3d6620048415838e5cfbdc7510e66b170bda9676be31adad2076636
 feature_source: docs develop/02-features/FEAT-110-task-checkpoint-resume.md @0aa2f57b（2026-11-10 credential/resume 澄清后版本；原钉 d4ab64ad 已过期）
 l2_source: docs develop/03-architecture/L2-Low-Level-Design/deepanalyze/FEAT-110-task-checkpoint-resume.md @66068d0b（sha256 6a7e9ead…）
 requirement_preview: ./FEAT-109-110-111-需求与测试预览.md
@@ -62,7 +62,7 @@ updated: 2026-11-16
 | FEAT-110-A01 | 出口1 /resume 基础恢复：202、原 taskId、原始输入不重跑、从等待点继续完成 | e2e | L1 出口1；L2 §7.2 |
 | FEAT-110-A02 | 出口2 事件流连挂：断连重连 seq 连续、无第二个 start、历史实时交界无重复、唯一业务 done | e2e | L1 出口2/§3.4 |
 | FEAT-110-A03 | 出口3a steering FIFO：等待期两条 inject → 恢复后模型请求记录各消费一次 | e2e | L1 出口3/§5.1.7 |
-| FEAT-110-A30 | 组件控制最后模型响应之后、终态之前，确认已受理注入暂扣终态并触发续跑 | 组件 | L1 出口 3；对应 DaResumeFeatureTest.v3b；系统侧不计结果 |
+| FEAT-110-A30 | 组件控制最后模型响应之后、终态之前，确认已受理注入暂扣终态并触发续跑 | 系统验收侧 FAIL + observable_missing（覆盖缺口，solution#1158，阻塞放行）；组件测试仅作回归参考 | L1 出口 3；精确注入窗口在系统验收侧构造不出（外部注入多轮未捕获）；对应 DaResumeFeatureTest.v3b 不作验收结论 |
 | FEAT-110-A31 | 业务 done 和状态查询确认终态后，原任务的 inject 返回 404，唯一标记无执行副作用 | blocked，系统验收用例待补 | L1 出口 3；L2 §3.5 |
 | FEAT-110-A32 | 注入唯一标记后同键恢复重试并按游标重连；查模型请求中标记只消费一次且只有一个业务 done | blocked，系统验收用例待补 | L1 出口 3、5 |
 | FEAT-110-A05 | 出口4 活跃非待答 /resume → 409 TASK_NOT_RESUMABLE、无第二次执行；仅 /stream 可观察 | e2e | L1 出口4 |
@@ -87,8 +87,8 @@ updated: 2026-11-16
 | FEAT-110-A25 | 评审补充：回答类型分流（权限确认 vs 普通提问） | e2e | 两种等待点消费语义互不串扰 |
 | FEAT-110-A26 | 评审补充：待答直接 cancel | e2e | 取消收口完整、幂等键失效、重放不复活 |
 | FEAT-110-A27 | 评审补充：回答与 TTL 竞态 | e2e | 到期前受理则消费、到期后拒绝收口、无中间态 |
-| FEAT-110-A33 | 父任务工具中断瞬间不取消在途委托 | 组件 | L2 §7；对应 DaWorkflowRunnerDelegateTest.toolInterruptDelegateCompletionAndParentResume |
-| FEAT-110-A34 | 父任务中断后原委托可完成，恢复后的后续中断或收尾路径仍能用 task_output 查到同一委托的完成态和结果 | blocked，特性要求确认与系统验收用例待补 | L2 §7；留存同一 task_id 的查询结果，不借组件结果登记通过 |
+| FEAT-110-A33 | 父任务工具中断瞬间不取消在途委托 | 待特性设计确认；系统验收侧 FAIL + observable_missing（覆盖缺口，solution#1158） | 仅 L2 §7，特性档未载明；确认前不作为 MUST 期望；对应 DaWorkflowRunnerDelegateTest 不作验收结论 |
+| FEAT-110-A34 | 父任务中断后原委托可完成，恢复后的后续中断或收尾路径仍能用 task_output 查到同一委托的完成态和结果 | blocked，待特性设计确认（原标 MUST）与系统验收用例待补 | L2 §7；留存同一 task_id 的查询结果，不借组件结果登记通过 |
 | FEAT-110-A29 | 对账 GAP-110-cfg：启动期非法配置（容量/等待参数）启动失败并指键名 | 启动验证 | L1 现行散布条款（容量为正数、等待超时>0）；七键已实现后可黑盒验证 |
 | FEAT-110-A21 | DV-110-07 旁路观察：镜像事件与终态非严格线性化 | 观察 | L2 §1.3.10 → 不做强断言，登记观察项 |
 <!-- coverage:scenarios:end -->
@@ -140,7 +140,7 @@ updated: 2026-11-16
 | SUT 重启能力 | FEAT-110-A15 | SutStack 停止/重拉（B-04 核实后定） | 无业务改动 | 待核实；不可行则降级登记 |
 | SUT 配置注入（池容量/TTL/认证） | FEAT-110-A10、FEAT-110-A11、FEAT-110-A19 | 配置覆盖清单 | 无 | 既有能力 |
 | ask_user 触发语料 | 挂起构造 | 真模型语料（禁 Mock） | — | 既有 |
-| 终态竞态窗口 | FEAT-110-A30 | 精确窗口由组件控制；流式放大只作补充观察 | DaResumeFeatureTest.v3b | 组件结果与系统结果分记 |
+| 终态竞态窗口 | FEAT-110-A30 | 精确窗口在系统验收侧构造不出，记覆盖缺口（FAIL + observable_missing，solution#1158）；流式放大只作补充观察 | DaResumeFeatureTest.v3b（仅组件回归参考） | 组件结果不计入验收结论 |
 
 ## 8. 自动化落点与精确执行规划
 
@@ -150,7 +150,7 @@ updated: 2026-11-16
 
 ## 9. 状态汇总与退出标准
 
-- 可执行性：runnable 主体；部分覆盖=FEAT-110-A11、FEAT-110-A19、FEAT-110-A22；待实现=FEAT-110-A31、FEAT-110-A32、FEAT-110-A34；blocked=G-110-b（同源注入面）；降级候选=FEAT-110-A15。
+- 可执行性：runnable 主体；部分覆盖=FEAT-110-A11、FEAT-110-A19、FEAT-110-A22；待实现=FEAT-110-A31、FEAT-110-A32；覆盖缺口（FAIL + observable_missing，阻塞放行）=FEAT-110-A30、FEAT-110-A33（solution#1158）；待特性设计确认=FEAT-110-A33、FEAT-110-A34；blocked=G-110-b（同源注入面）；降级候选=FEAT-110-A15。
 - 退出标准：17 能力行 + 17 出口逐条承接；busy 终态 oracle 与 answers 回灌**已于 11-17 裁决冻结（!513）并实现**（Feat110AdjudicatedE2EIT）；金丝雀与幂等族证据完整。
 
 ## 10. 负结论归因记录

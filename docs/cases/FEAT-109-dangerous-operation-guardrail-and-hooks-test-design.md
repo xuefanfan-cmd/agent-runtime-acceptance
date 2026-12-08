@@ -4,7 +4,7 @@ feature_id: FEAT-109
 document_type: test-design
 status: draft
 automation_status: design-only
-testplan_sha256: 74adfb388f52088ea71df408c4b37ffc332100b82ab3a0e8ca794e2b6e041a20
+testplan_sha256: d0802a647b11b3c50acc0985b1fd9ea3e9427d54f2c039e86a6fc54f89e7a050
 feature_source: docs develop/02-features/FEAT-109-dangerous-operation-guardrail-and-hooks.md @0aa2f57b（2026-11-10 credential/resume 澄清后版本；原钉 3f00e2bb 已过期）
 l2_source: docs develop/03-architecture/L2-Low-Level-Design/deepanalyze/FEAT-109-dangerous-operation-guardrail-and-hooks.md @66068d0b（sha256 00f196d1…）
 requirement_preview: ./FEAT-109-110-111-需求与测试预览.md
@@ -49,7 +49,7 @@ updated: 2026-11-16
 
 - 拓扑：SutStack 拉起 deepanalyze-engine exec jar（批次专属 revision 源码构建，配方 ENV-3.5/ENV-3.20）→ HTTP 兼容端点（/run /run-stream /answer /message /resume /wait-user-answer /cancel /status /stream）→ SSE 观察事件流。
 - SUT 配置（L2 §6 实际键）：`deepanalyze.compat.hooks.command-root`（受控工作目录根）、`http-host-whitelist`（指向测试侧接收端 host）、`max-reader-threads`、`wait-answer-timeout-ms`（缩短）、`awaiting-task-ttl-ms`、`deepanalyze.auth.enabled=true`（认证负向用例需要）。
-- 前置：fixture 提供 write_file（ask）与 bash（ask）工具路径；actrule 资产已有 `delete_file: deny`（L2 §6.3）；受控 HTTP 接收端（记录 headers/body/重定向请求）；受控 command hook 脚本目录。
+- 前置：fixture 提供 write_file（ask）与 bash（ask）工具路径；策略 deny 载体=场景级 actrule 对已上架工具 `write_file` 置 deny（docs#48；原 `delete_file: deny` 为未上架工具的防御性 deny 行，不作验收载体）；受控 HTTP 接收端（记录 headers/body/重定向请求）；受控 command hook 脚本目录。
 - LLM：真模型经 `~/.llmrc` 透传（ENV-4.1/4.2），不 Mock；模型自发旁路按铁律处置。
 
 ## 4. 需求覆盖矩阵
@@ -62,7 +62,7 @@ updated: 2026-11-16
 | FEAT-109-A01 | 出口1a write_file 允许：确认前文件不存在→允许→文件只写一次、事件序号连续 | e2e 真机 | L1 §2/出口1；L2 §7.2 |
 | FEAT-109-A02 | 出口1b 重连不重复执行、重放事件保持原 ID | e2e | L1 出口1；L2 §5.1.5 |
 | FEAT-109-A03 | 出口2 拒绝：文件仍不存在、permissionDecision=denied、旧回答不授权新 toolCallId | e2e | L1 出口2/§5.1.1 |
-| FEAT-109-A04 | 出口3 受控 delete_file deny（无允许选项、非 UnknownTool）；内置关机 deny | e2e | L1 出口3；actrule `delete_file: deny`（B-01 已核） |
+| FEAT-109-A04 | 出口3 策略 deny：已上架工具 write_file 被场景 actrule 置 deny 后直接拒绝（无允许选项、非 UnknownTool、无副作用）；内置关机 deny 复现同一判据 | e2e | L1 出口3 @9aba6e5e（docs#48 裁决）；场景级 actrule `write_file: deny`；按新载体重新执行，原 delete_file 载体结果不计 PASS |
 | FEAT-109-A05 | 出口4 确认载荷（kind=permission_confirm/toolCallId/脱敏 guardrail）、旧式 approved Map/纯文本不能批准、唯一省略 ID 可恢复、多项省略 409 | e2e+integration | L1 出口4/§3.4；L2 §2.2 |
 | FEAT-109-A06 | 出口5 两工具并行 ask + 首轮/continuation early answer（queued、无双 continuation、ID 不串线、重复/无挂起 404） | e2e | L1 出口5；L2 §3.2 |
 | FEAT-109-A07 | 出口6a wait-user-answer timeout:true 工具未执行、任务仍待答、之后可续跑 | e2e | L1 出口6/§5.1.6 |
@@ -75,14 +75,14 @@ updated: 2026-11-16
 | FEAT-109-A14 | 出口11b HTTP POST JSON、白名单两段式、凭据头不出界 | integration | L1 出口11b；初始非法目标受理前 400、零出网；合法初始目标的重定向出界执行时阻断（DV-109-03 撤销，两段式分场景断言） |
 | FEAT-109-A15 | 出口12 §3.3 结果矩阵逐格（空/空白/`{}`/allowed true·false/非 JSON/非对象/类型非法/modifiedInput/非零退出/超时/非 2xx/超限）+ 64KiB 正反用例 | integration（受控执行器逐格构造） | L1 §3.3；L2 §3.5；恰好 64KiB 正常、超 1 字节有界失败（DV-109-05 撤销，评审核实两条读取路径均有超限探测） |
 | FEAT-109-A16 | 出口13 enabled callback/未知事件/workdir 越界 → 建档前 400 无副作用；disabled 忽略；非法 matcher 仅 PreToolUse/PostToolUse 前置、其他事件忽略 | e2e | L1 出口13；**DV-109-06**：matcher 忽略面按 L2 口径扩展为正向断言 |
-| FEAT-109-A17 | 出口14 指纹轮换：MCP 类型/URL/env/authHeaders/hooks 各自变化 → 自算指纹变化重挂；完全不变才复用 | integration+e2e | L1 出口14；L2 §3.6（24 hex、前 24 字符） |
+| FEAT-109-A17 | 出口14 指纹轮换：MCP 类型/URL/env/authHeaders/hooks 各自变化 → 自算指纹变化重挂；完全不变才复用 | integration+e2e | L1 出口14；L2 §3.6（24 hex、前 24 字符）；指纹值/等价类系统验收观测不到 → FAIL + observable_missing（覆盖缺口，solution#1159，阻塞放行），黑盒重挂行为照常执行 |
 | FEAT-109-A18 | 出口15 快速通道：push_content type!=file、db_query connectionId=list 仅放宽通用默认 ask；叠加 deny 必拒；框架 deny+场景 allow 保持 deny；工作区/联网/未知工具/edit 预检不回归 | e2e | L1 出口15/§5.1.1；L2 §3.1 |
 | FEAT-109-A19 | 出口16 金丝雀全表面：合成敏感语料（已登记凭据口径）放输入/配置/工具结果/hook 输入，覆盖正常/确认/拒绝/hook 失败/malformed 场景，§5.1.8 全表面检索 | e2e+全表面取证 | L1 出口16/§5.1.8（`0aa2f57b` 后按「已登记凭据」口径）；正常红绿验收：已测表面零命中 + 各副本脱敏一致（DV-109-04 撤销） |
 | FEAT-109-A20 | DV-109-01 衍生：重复 Rail/actrule 缺失 fail-fast | integration | L1 MUST；**DV-109-01 撤销**——!1181 已改为装配失败，转 runnable 执行验证 |
 | FEAT-109-A21 | DV-109-07 衍生：符号链接/realpath 逃逸 | integration | L1 出口11；**DV-109-07 撤销**——!1181 已做词法+真实路径双重 containment，转 runnable；动态符号链接场景按首跑对待（评审环境该用例被权限跳过） |
 | FEAT-109-A22 | L2 §7.4 点名：URI 构造异常隔离（畸形 URL/非法字符 hook → 不产生未捕获异常，按非法静态定义或 Execution 失败面处理） | integration | L2 §1.3.4「URI 构造异常未统一转换为 Execution」→ !1181 后畸形 URI 进入有界失败（评审二），按现行契约单栏断言 |
 | FEAT-109-A23 | 评审补充：插件/编排成员/委托三型 PreToolUse/PostToolUse（含失败事件）逐型触发 | e2e | 事件逐型到达、与父任务关联可溯、失败不导致会话中断 |
-| FEAT-109-A24 | 评审补充：同任务族三型执行体 hooks 快照一致性（全程与续跑） | e2e | 各执行体全程共用发起时快照；空配置不复用（**实现落点**：成员型经 workflow_run 路径承接——Feat109SubExecutorHooksE2EIT；插件/委托两型登记构造面缺口） |
+| FEAT-109-A24 | 评审补充：同任务族三型执行体 hooks 快照一致性（全程与续跑） | e2e | 各执行体全程共用发起时快照；空配置不复用（**实现落点**：成员型经 workflow_run 路径承接——Feat109SubExecutorHooksE2EIT；插件/委托两型登记构造面缺口）；跨任务捕获、A/B/空配置与续跑隔离系统验收侧构造不出 → FAIL + observable_missing（覆盖缺口，solution#1159，阻塞放行） |
 | FEAT-109-A25 | DV-109-02 裁决：L1 新键三值校验（timeout/max-response-bytes/http-allowed-hosts 默认值/合法非默认/非法 fail-fast） | integration | L1 契约；**blocked·开发缺口**（三键当前未绑定实现，恢复条件=开发绑定三键；不得按旧别名键通过验收） |
 | FEAT-109-A26 | DV-109-02 裁决：旧别名兼容与双键冲突启动失败 | integration | 别名独立配置按兼容语义生效（**现行为兼容别名用例族承接**——FEAT-109-A13、FEAT-109-A14、FEAT-109-A15、FEAT-109-A16 的 SUT 配置面）；两键并存冲突→启动失败指冲突键（**待新键落地**，partial） |
 <!-- coverage:scenarios:end -->

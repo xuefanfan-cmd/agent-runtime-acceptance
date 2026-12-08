@@ -4,7 +4,7 @@ feature_id: FEAT-111
 document_type: test-design
 status: draft
 automation_status: design-only
-testplan_sha256: 97539e7cdc91277b390643d4157b051a0275357a9ba146d8c6fd5a9a3c3f7772
+testplan_sha256: a2579b3a3e39356a83975d627d5fc3cb4609214f45c659d4797309a2e447750e
 feature_source: docs develop/02-features/FEAT-111-trajectory-reflection-and-cost-tracking.md @fe5ef25f（sha256 9688541e…）
 l2_source: docs develop/03-architecture/L2-Low-Level-Design/deepanalyze/FEAT-111-trajectory-reflection-and-cost-tracking.md @66068d0b（sha256 88d17788…）
 requirement_preview: ./FEAT-109-110-111-需求与测试预览.md

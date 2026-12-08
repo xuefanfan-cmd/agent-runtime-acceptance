@@ -4,7 +4,7 @@ feature_id: FEAT-109
 document_type: test-design
 status: draft
 automation_status: design-only
-testplan_sha256: 4df4e84ef01c0ead22426ac73e19f54d0604e4b60de9ffebc3bcc7158f2cebbe
+testplan_sha256: d0802a647b11b3c50acc0985b1fd9ea3e9427d54f2c039e86a6fc54f89e7a050
 feature_source: docs develop/02-features/FEAT-109-dangerous-operation-guardrail-and-hooks.md @0aa2f57b（2026-11-10 credential/resume 澄清后版本；原钉 3f00e2bb 已过期）
 l2_source: docs develop/03-architecture/L2-Low-Level-Design/deepanalyze/FEAT-109-dangerous-operation-guardrail-and-hooks.md @66068d0b（sha256 00f196d1…）
 requirement_preview: ./FEAT-109-110-111-需求与测试预览.md
